@@ -44,7 +44,7 @@ function ETACount({ initialMin }) {
 }
 
 // ─── Incoming Ambulance Card ─────────────────────────────────────────────────
-function IncomingCard({ patient, ambulance, onSelect, isSelected }) {
+function IncomingCard({ patient, onSelect, isSelected }) {
   const [accepted, setAccepted] = useState(false);
   const [flagged,  setFlagged]  = useState(false);
   const srs = patient.survivability_score;
@@ -137,9 +137,8 @@ function IncomingCard({ patient, ambulance, onSelect, isSelected }) {
 }
 
 // ─── Left Sidebar: Resource Management ──────────────────────────────────────
-function ResourceSidebar({ hospital, onUpdate }) {
+function ResourceSidebar({ hospital }) {
   const updateHospitalResources = useStore(s => s.updateHospitalResources);
-  const updateSpecialist = useStore(s => s.updateSpecialist);
 
   function Stepper({ label, value, total, colorFn, field }) {
     const color = colorFn(value, total);
@@ -260,7 +259,7 @@ function ResourceSidebar({ hospital, onUpdate }) {
 }
 
 // ─── Right Sidebar: Patient Detail Panel ─────────────────────────────────────
-function PatientDetailPanel({ patient, hospital, onClose }) {
+function PatientDetailPanel({ patient, hospital }) {
   const routing = MOCK_ROUTING_EVENTS.find(r => r.patient_id === patient?.id) || MOCK_ROUTING_EVENTS[0];
   const [showShap, setShowShap] = useState(false);
 
@@ -279,7 +278,6 @@ function PatientDetailPanel({ patient, hospital, onClose }) {
   }
 
   const srs = patient.survivability_score;
-  const srsColor = srs >= 0.75 ? '#10b981' : srs >= 0.5 ? '#f59e0b' : '#e84545';
   const sevMeta = SEVERITY_MAP[patient.predicted_severity] || SEVERITY_MAP[2];
 
   return (
@@ -423,7 +421,6 @@ export default function HospitalOverview() {
   const patients         = useStore(s => s.patients);
   const activeHospitalId = useStore(s => s.activeHospitalId);
   const h                = hospitals.find(x => x.id === activeHospitalId);
-  const addNotification  = useStore(s => s.addNotification);
   const [selectedPatient, setSelectedPatient] = useState(null);
 
   const incomingAmbs = ambulances.filter(a => a.assigned_hospital_id === activeHospitalId && a.status === 'en_route_to_hospital');

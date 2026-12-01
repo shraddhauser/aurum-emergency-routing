@@ -114,7 +114,7 @@ export default function AmbulanceDispatch() {
           <div className="text-xs mt-2" style={{ color: '#7a8a9a' }}>APEX predicting severity · NEXUS optimizing route</div>
         </div>
         <div className="flex gap-2">
-          {['APEX Running', 'NEXUS Routing', 'ETA Calculating'].map((s, i) => (
+          {['APEX Running', 'NEXUS Routing', 'ETA Calculating'].map((s) => (
             <div key={s} className="flex items-center gap-1.5 text-[9px] px-3 py-1.5 rounded-full font-semibold"
               style={{ background: 'rgba(139,92,246,0.1)', color: '#8b5cf6', border: '1px solid rgba(139,92,246,0.2)' }}>
               <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: '#8b5cf6' }} />

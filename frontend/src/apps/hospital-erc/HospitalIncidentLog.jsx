@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ArrowUpDown, Filter, Download, ChevronRight } from 'lucide-react';
-import { useStore } from '../../hooks/useStore';
 import { SEVERITY_MAP, SPECIALIST_LABELS } from '../../data/mockData';
 import SeverityBadge from '../../components/shared/SeverityBadge';
 
@@ -20,7 +19,6 @@ const generateLog = () => {
 };
 
 export default function HospitalIncidentLog() {
-  const [sortField, setSortField] = useState('time');
   const [filterSeverity, setFilterSeverity] = useState('all');
   const log = generateLog();
 

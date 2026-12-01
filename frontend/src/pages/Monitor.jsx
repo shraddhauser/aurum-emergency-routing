@@ -4,7 +4,7 @@ import MapEmbed from '../components/shared/MapEmbed';
 import DispatchForm from '../components/DispatchForm';
 
 export default function Monitor() {
-  const [hospitals, setHospitals] = useState([]);
+  const [, setHospitals] = useState([]);
   const [activeDispatches, setActiveDispatches] = useState([]);
 
   useEffect(() => {

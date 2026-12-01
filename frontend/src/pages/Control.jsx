@@ -26,7 +26,7 @@ export default function Control() {
       const API_URL = import.meta.env.VITE_ML_API_BASE_URL || "http://localhost:8000";
       await axios.post(`${API_URL}/api/roadblock`, payload);
       setRoadblockStatus('Roadblock Deployed. System Re-Routing Active.');
-    } catch (e) {
+    } catch {
       setRoadblockStatus('Failed to deploy roadblock.');
     }
   };
@@ -37,7 +37,7 @@ export default function Control() {
       const API_URL = import.meta.env.VITE_ML_API_BASE_URL || "http://localhost:8000";
       await axios.post(`${API_URL}/api/clear-roadblocks`);
       setRoadblockStatus('Roadblocks Cleared.');
-    } catch (e) {
+    } catch {
       setRoadblockStatus('Failed to clear roadblocks.');
     }
   };

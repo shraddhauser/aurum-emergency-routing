@@ -6,14 +6,6 @@ import { useStore } from '../../hooks/useStore';
 const STADIA_API_KEY = import.meta.env.VITE_STADIA_MAPS_API_KEY;
 const MAP_STYLE = `https://tiles.stadiamaps.com/styles/alidade_smooth.json?api_key=${STADIA_API_KEY}`;
 
-function getDistance(lat1, lon1, lat2, lon2) {
-  const p = 0.017453292519943295;
-  const c = Math.cos;
-  const a = 0.5 - c((lat2 - lat1) * p) / 2 +
-    c(lat1 * p) * c(lat2 * p) * (1 - c((lon2 - lon1) * p)) / 2;
-  return 12742 * Math.asin(Math.sqrt(a)); 
-}
-
 export default function MapEmbed({ targetHospitalId, height = '100%', showAllHospitals = true }) {
   const hospitals = useStore(s => s.hospitals);
   const ambulances = useStore(s => s.ambulances);

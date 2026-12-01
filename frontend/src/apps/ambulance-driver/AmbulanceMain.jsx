@@ -4,7 +4,7 @@ import {
   MapPin, Clock, Heart, Wind, Thermometer, Activity
 } from 'lucide-react';
 import { useStore } from '../../hooks/useStore';
-import { MOCK_HOSPITALS, MOCK_ROUTING_EVENTS, SEVERITY_MAP } from '../../data/mockData';
+import { MOCK_ROUTING_EVENTS, SEVERITY_MAP } from '../../data/mockData';
 import SurvivabilityScore from '../../components/shared/SurvivabilityScore';
 import SeverityBadge from '../../components/shared/SeverityBadge';
 import ShapPanel from '../../components/shared/ShapPanel';
@@ -128,13 +128,9 @@ function NavigationScreen({ patient, hospital, routing, onArrive }) {
   const [accepted, setAccepted] = useState(false);
   const [showShap, setShowShap] = useState(false);
   const [rerouteAlert, setRerouteAlert] = useState(false);
-  const hospitals = useStore(s => s.hospitals);
 
   const srs = patient?.survivability_score || 0.71;
-  const srsColor = srs >= 0.75 ? '#10b981' : srs >= 0.5 ? '#f59e0b' : '#e84545';
   
-  const scored = routing?.all_hospitals_scored || [];
-  const secondary = hospitals.find(h => h.id === scored[1]?.hospital_id) || hospitals[1] || MOCK_HOSPITALS[1];
 
   return (
     <div className="flex flex-row-reverse h-full overflow-hidden">

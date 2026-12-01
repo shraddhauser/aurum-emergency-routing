@@ -27,6 +27,8 @@ export default function HospitalMCE() {
     addNotification({ type: 'critical', title: 'MCE ACTIVATED', message: 'NEXUS ILP batch optimizer running — distributing 6 patients across 4 hospitals.' });
   };
 
+  // Manual override handler: not wired to a button yet
+  // eslint-disable-next-line no-unused-vars
   const handleOverride = (patientId, newHospital) => {
     setOverrides(prev => ({ ...prev, [patientId]: newHospital }));
     addNotification({ type: 'warning', title: 'Manual Override', message: `Patient ${patientId.slice(-3)} reassigned — NEXUS reoptimizing remaining assignments.` });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStore } from '../../hooks/useStore';
 import { useVitalsStream } from '../../hooks/useSocket';
 import { SEVERITY_MAP } from '../../data/mockData';
@@ -158,7 +158,6 @@ export default function PatientMonitor() {
   const patients   = useStore(s => s.patients);
   const hospitals  = useStore(s => s.hospitals);
   const activePatId = useStore(s => s.activePatientId);
-  const vitalsHist = useStore(s => s.vitalsHistory);
   const [sessionActive, setSessionActive] = useState(false);
 
   useEffect(() => {

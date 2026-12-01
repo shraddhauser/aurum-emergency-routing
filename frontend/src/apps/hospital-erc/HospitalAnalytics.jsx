@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useStore } from '../../hooks/useStore';
 import { MOCK_HOURLY_INCIDENTS, MOCK_SEVERITY_DIST } from '../../data/mockData';
@@ -36,7 +36,7 @@ export default function HospitalAnalytics() {
     occupancy: Math.max(20, Math.min(99, (h?.current_load_pct || 70) + Math.round((Math.random() - 0.5) * 20))),
   }));
 
-  const srsHistory = MOCK_HOURLY_INCIDENTS.map((d, i) => ({
+  const srsHistory = MOCK_HOURLY_INCIDENTS.map((d) => ({
     hour: d.hour,
     avg_srs: parseFloat((0.65 + Math.random() * 0.25).toFixed(2)),
   }));

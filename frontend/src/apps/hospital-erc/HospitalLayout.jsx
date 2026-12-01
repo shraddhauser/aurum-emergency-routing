@@ -22,7 +22,8 @@ export default function HospitalLayout() {
   const mceActive                = useStore(s => s.mceActive);
   const notifications            = useStore(s => s.notifications);
   const h                        = hospitals.find(x => x.id === activeHospitalId);
-  const [notifOpen, setNotifOpen]= useState(false);
+  // Toggled by the bell, but no notification panel reads it yet
+  const [, setNotifOpen]= useState(false);
 
   // Simulate live backend updates
   useHospitalStatusUpdates(activeHospitalId);

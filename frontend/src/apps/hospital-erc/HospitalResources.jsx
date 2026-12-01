@@ -44,14 +44,6 @@ export default function HospitalResources() {
     setTimeout(() => setSaved(false), 3000);
   };
 
-  const res = {
-    avail_icu_beds:    h.avail_icu_beds,
-    total_icu_beds:    h.total_icu_beds,
-    avail_gen_beds:    h.avail_gen_beds,
-    avail_ventilators: h.avail_ventilators,
-    current_load_pct:  h.current_load_pct,
-  };
-
   return (
     <div className="p-6 max-w-4xl mx-auto">
 

@@ -71,7 +71,7 @@ export const useStore = create((set, get) => ({
           set({ activeHospitalId: currentHospitals[0].id });
         }
       }
-    } catch (err) {
+    } catch {
       console.log('[AURUM] Backend unavailable, using mock hospital data');
     }
   },
@@ -135,7 +135,9 @@ export const useStore = create((set, get) => ({
           body: JSON.stringify({ lat, lng })
         });
       }
-    } catch(e) {}
+    } catch {
+      // Offline: the location stays in the local store only
+    }
   },
 
   updateAmbulanceStatus: (ambulanceId, status) => set(state => ({
@@ -307,7 +309,7 @@ export const useStore = create((set, get) => ({
           console.log('[AURUM] ⚡ MCE Batch Routed:', data);
           get().triggerMCE(data.event_id, data.patient_ids, data.assignments);
         });
-      } catch (err) {
+      } catch {
         console.log('[AURUM] Socket connection failed, offline mode');
       }
     }

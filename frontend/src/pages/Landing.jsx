@@ -53,15 +53,16 @@ const INTERFACES = [
 ];
 
 export default function Landing() {
-  const [simRunning, setSimRunning] = useState(false);
+  const [, setSimRunning] = useState(false);
 
   const triggerSimBackend = async () => {
     try {
-      const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/$/, '');
+      const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/$/, '');
+
       await axios.post(`${apiBase}/api/sim/01/start`);
       setSimRunning(true);
       toast.success('Simulation Started across all tabs!');
-    } catch(e) {
+    } catch {
       toast.error('Simulation Failed to Start');
     }
   };

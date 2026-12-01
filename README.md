@@ -3,6 +3,7 @@
 [![CI](https://github.com/shraddhauser/aurum-emergency-routing/actions/workflows/ci.yml/badge.svg)](https://github.com/shraddhauser/aurum-emergency-routing/actions/workflows/ci.yml)
 ![Node 20](https://img.shields.io/badge/node-20-339933)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 AURUM connects an ambulance crew, a patient monitor and a hospital emergency
 desk in real time. Vitals stream from the monitor, an ML service suggests the
@@ -10,7 +11,7 @@ hospital that can treat the patient, and every screen updates at once through
 a Socket.io hub. It is a **hackathon prototype** from team Rapid Grid (Google
 Solution Challenge 2026; Ignisia Hackathon finalist), built for Pune with
 **simulated** city data and an APEX model trained on **synthetic** patients,
-so it makes no clinical claims. All 100 automated tests (36 Node, 54 Python,
+so it makes no clinical claims. All 102 automated tests (36 Node, 56 Python,
 10 frontend) pass in CI ([results](#results)).
 
 ## Demo
@@ -29,13 +30,21 @@ need to learn about it at the same moment.
 
 ## What I built / my role
 
-TODO(Shraddha): describe exactly what you built in the hackathon. Full team
-credits are in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+Team Rapid Grid had four members, led by Shreyas Mudholkar; full credits
+are in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
-I also prepared this repository from the team's snapshot: removed committed
-secrets and build debris, split the API for testability, containerised all
-four services, added request validation, wrote the test suites and CI, and
-fixed the bugs they exposed ([engineering log](docs/ENGINEERING_LOG.md)).
+- **In the hackathon** I wrote endpoints for the team's first FastAPI
+  backend (hospital, resource-update, patient, vitals, ambulance and
+  single-route endpoints, with pydantic request models and the haversine
+  distance used for ranking), and the three-app frontend structure, including
+  a hook that simulated the Socket.io event contract before the hub existed.
+- **In this repository** I rebuilt the project for production-style
+  engineering: made the Node API testable by injecting its database pool,
+  added zod validation, wrote the Jest, pytest and Vitest suites and CI,
+  containerised all four services, and fixed the bugs the work exposed,
+  among them a train/serve skew in APEX, mass-casualty routing broken by a
+  dependency upgrade, and a deleted socket listener that hid the demo's
+  reroute ([engineering log](docs/ENGINEERING_LOG.md)).
 
 ## Architecture
 
@@ -110,10 +119,10 @@ synthetic and the city is simulated. What is measured:
 | Metric | Value | Source | Reproduce |
 |---|---|---|---|
 | Node API tests | 36 passed | `backend/api/tests/` | `cd backend/api && npm test` |
-| ML engine tests | 54 passed | `backend/ml_engine/tests/` | `cd backend/ml_engine && pytest` |
+| ML engine tests | 56 passed | `backend/ml_engine/tests/` | `cd backend/ml_engine && pytest` |
 | Frontend smoke tests | 10 passed | `frontend/src/test/` | `cd frontend && npm test` |
 | Node API statement coverage | 86.8% | [docs/TESTING.md](docs/TESTING.md) | `cd backend/api && npm run test:coverage` |
-| ML engine statement coverage | 91% | [docs/TESTING.md](docs/TESTING.md) | `cd backend/ml_engine && pytest --cov` |
+| ML engine statement coverage | 93% | [docs/TESTING.md](docs/TESTING.md) | `cd backend/ml_engine && pytest --cov` |
 
 **Limitations of these results:**
 - APEX is trained and evaluated on data from
@@ -173,13 +182,13 @@ cd backend/ml_engine && pip install -r requirements-dev.txt && pytest
 cd frontend && npm ci && npm test
 ```
 
-Expected: `Tests: 36 passed`, `54 passed`, and `Tests 10 passed`. Every suite
+Expected: `Tests: 36 passed`, `56 passed`, and `Tests 10 passed`. Every suite
 runs offline in seconds: the Node tests use a fake database pool, the Python
 tests train a small APEX model on synthetic data in a temp folder, and the
 frontend test stubs the map. Together they cover the REST routes and their
 validation, socket relaying, the Sim_01 timeline (including stop), NEXUS
 constraints and roadblocks, mass-casualty capacity limits, the APEX API and
-its text encoding, and every frontend route. Details in
+its text encoding, the MCE payload the UI sends, and every frontend route. Details in
 [docs/TESTING.md](docs/TESTING.md).
 
 ## Project structure
@@ -217,8 +226,6 @@ docs/           ARCHITECTURE, EVENTS, API, DECISIONS, TESTING, ENGINEERING_LOG, 
 - `POST /api/internal/broadcast` is unauthenticated and relays any event; the
   socket hub does not validate `ambulance:location`. CORS is open (`*`) on
   both services.
-- The driver app's MCE screen always gets 422 from `/ml/mce-route` (payload
-  mismatch, see [API.md](docs/API.md#known-mismatches-with-the-frontend)).
 - Several frontend calls hard-code `localhost:8000`.
 - `routing:decision` has two payload shapes (ML vs Sim_01).
 - Real road routing (OSRM or similar) instead of straight-line estimates.
@@ -229,6 +236,5 @@ docs/           ARCHITECTURE, EVENTS, API, DECISIONS, TESTING, ENGINEERING_LOG, 
 ## Credits, licence, contact
 
 - Team Rapid Grid; see [CONTRIBUTORS.md](CONTRIBUTORS.md).
-- Licence: TODO(Shraddha). The team has not chosen one yet; until a `LICENSE`
-  file is added, all rights are reserved by the authors.
+- Licence: [MIT](LICENSE).
 - Contact: [@shraddhauser](https://github.com/shraddhauser).

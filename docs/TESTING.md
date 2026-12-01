@@ -6,7 +6,7 @@ committed model files. Each finishes in a few seconds on a laptop CPU.
 | Suite | Framework | Run it | Tests |
 |---|---|---|---|
 | Node API + Socket.io hub | Jest, Supertest, socket.io-client | `cd backend/api && npm ci && npm test` | 36 |
-| ML engine (APEX + NEXUS) | pytest, FastAPI `TestClient` | `cd backend/ml_engine && pip install -r requirements-dev.txt && pytest` | 54 |
+| ML engine (APEX + NEXUS) | pytest, FastAPI `TestClient` | `cd backend/ml_engine && pip install -r requirements-dev.txt && pytest` | 56 |
 | Frontend | Vitest, Testing Library, jsdom | `cd frontend && npm ci && npm test` | 10 |
 
 CI (`.github/workflows/ci.yml`) runs all three on every push and pull request,
@@ -45,7 +45,7 @@ on Node 20 and Python 3.11.
 | `test_nexus.py` | `calculate_transit_time_min`: 1-minute minimum for the same point, symmetric, never faster when farther, +15 min for a roadblock on the route and none for one off the route. `route_single_patient`: picks the closer of two equal hospitals; sends a cardiac patient to the Cath Lab hospital even when another is closer; skips hospitals with no ICU bed or ventilator; fails cleanly when none qualifies; a roadblock on the best route changes the choice and `clear_roadblocks()` restores it. | These are NEXUS's hard constraints: breaking one sends a patient to a hospital that cannot treat them. |
 | `test_mce.py` | `route_mce_batch` (PuLP integer program): more ICU patients than the nearest hospital holds are spread across hospitals with no hospital over its ICU or general-bed capacity; the 40% per-hospital load cap; an impossible batch fails cleanly. | Mass-casualty routing must never overload a hospital. This suite found that PuLP 4.x had broken MCE routing (fixed by pinning `pulp<4`). |
 | `test_encoding.py` | `chief_complaint` and `mechanism_of_injury` get the same integer codes at prediction time as the `LabelEncoder`s fitted in training; case and surrounding spaces are ignored; unseen text gets a fixed `-1`; codes are identical in separate processes with different `PYTHONHASHSEED`s; model folders saved before the encoders were stored still get the training codes. | Before the fix, `main.py` used `abs(hash(text)) % 5`, so the model saw different inputs after every restart. On the old `main.py` 15 of these 17 tests fail. |
-| `test_api.py` | `/ml/predict`: 200 with the full response schema, survivability in [0, 1], severity in 1 to 5; 422 for missing, wrongly typed or empty input; SpO2 50 and low GCS score as more critical than normal vitals; 503 when models are not loaded. `/ml/route` returns the recommendation and broadcasts `routing:decision`. Roadblock add/clear and broadcast; `/api/dispatch` end to end; the mock `/api/analyze-scene`. | Bad input must give 4xx, not 500, and the ML-to-Node broadcast is what updates the dashboards. |
+| `test_api.py` | `/ml/predict`: 200 with the full response schema, survivability in [0, 1], severity in 1 to 5; 422 for missing, wrongly typed or empty input; SpO2 50 and low GCS score as more critical than normal vitals; 503 when models are not loaded. `/ml/route` returns the recommendation and broadcasts `routing:decision`. `/ml/mce-route` with the exact payload the driver app sends (no `hospitals_list`) routes every patient and broadcasts `mce:triggered`. Roadblock add/clear and broadcast; `/api/dispatch` end to end; the mock `/api/analyze-scene`. | Bad input must give 4xx, not 500, and the ML-to-Node broadcast is what updates the dashboards. |
 
 ### `frontend/src/test/`
 
@@ -61,12 +61,12 @@ not a target.
 | Suite | Command | Statements | Lines |
 |---|---|---|---|
 | Node API (`app.js`, `simEngine.js`, `validation.js`) | `npm run test:coverage` | 86.8% | 88.0% |
-| ML engine (`*.py`, tests excluded) | `pytest --cov` | 91% | n/a |
+| ML engine (`*.py`, tests excluded) | `pytest --cov` | 93% | n/a |
 
 Per file: `app.js` 74% (not covered: `GET /` and `/health`,
 `POST /api/patients`, the stub routes `PUT /api/hospitals/:id/specialists`
 and `POST /api/patients/:id/route`, `POST /api/internal/broadcast`, and the
-500 error branches); `simEngine.js` 99%; `main.py` 82%; `nexus.py` 97%.
+500 error branches); `simEngine.js` 99%; `main.py` 85%; `nexus.py` 97%.
 
 ## Known limits (findings, not fixed here)
 

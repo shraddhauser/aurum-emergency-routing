@@ -37,12 +37,12 @@ code; the scripts themselves were not carried over to this repository.
 | REV-8 | APEX saw different inputs after every restart: `main.py` encoded `chief_complaint` and `mechanism_of_injury` as `abs(hash(text)) % 5`. Python randomises string hashes per process, `% 5` folded 6 categories onto 5, and training had used `LabelEncoder` codes anyway (train/serve skew). | Training saves both encoders; `main.py` uses them (unseen text gets `-1`); older model folders rebuild the same encoders from the generator's category lists. |
 | REV-9 | Sim_01's reroute never reached the screen. Hackathon commit `28ce1ab` (final day, alongside a batch of `fix_*.js` patch scripts) deleted `socket.on('routing:reroute')` from `useStore.js`, while the same commit added the driver's "ROUTE CHANGED" modal, which waits for the notification that handler creates. Found while writing `docs/EVENTS.md`. | Handler restored. Checked in a browser: the modal appears at T+27 s with the fix and not without it. |
 | REV-10 | `pages/Control.jsx` had a "City Grid Lockdown" card claiming to "restrict civilian traffic light patterns to establish green corridors"; the toggle only flipped local state. This is likely the source of the "traffic signal control" claim. | Card removed. (The page is not routed, so no screen changed.) |
+| REV-11 | The driver app's MCE button always got 422: `BatchRouteRequest` reused `RouteRequest`, which requires a per-patient `hospitals_list`, but a batch is routed over `global_hospitals` and the UI sends none. The screen also read `data.allocations` (the API returns `assignments`) and put patients without coordinates in Mumbai, 170 min from the Pune hospitals. | New `MCEPatient` model for batch patients; the screen reads `assignments`, reports failures and falls back to central Pune. Checked in a browser against the full stack, plus a regression test with the UI's exact payload. |
 
 ## Open
 
 | ID | Problem |
 |---|---|
-| OPEN-1 | The driver app's MCE screen (`AmbulanceMCE.jsx`) sends patients without `hospitals_list`, so `/ml/mce-route` answers 422 every time; it also reads `data.allocations` instead of `assignments`. |
 | OPEN-2 | `POST /api/internal/broadcast` is unauthenticated and relays any event; `ambulance:location` is not validated; CORS is `*` on both services. |
 | OPEN-3 | Several frontend calls hard-code `http://localhost:8000`, ignoring `VITE_ML_API_BASE_URL`. |
 | OPEN-4 | ESLint reports 33 existing errors (mostly unused variables); Ruff reports unused imports and a bare `except`. Lint is not in CI yet. |

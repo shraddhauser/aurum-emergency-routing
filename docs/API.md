@@ -62,7 +62,7 @@ APEX is trained on **synthetic** data; see [ARCHITECTURE.md](ARCHITECTURE.md#the
 |---|---|---|
 | `POST /ml/predict` | `PatientVitals`: `patient_id`, `heart_rate`, `systolic_bp`, `diastolic_bp`, `spo2`, `respiratory_rate`, `temperature`, `gcs_score`, `age`, `sex`, `chief_complaint`, `mechanism_of_injury` (all required) | 200 `{ needs_icu, needs_ventilator, specialist_required, predicted_severity (1 to 5), survivability_score (0 to 1), shap_values }`; 422 invalid; 503 models not trained |
 | `POST /ml/route` | `RouteRequest`: `patient_id`, `patient_lat`, `patient_lng`, `age?`, `apex_output` (fields of the `/ml/predict` response), `hospitals_list` (array of `Hospital`) | 200 `{ status, recommended_hospital: { hospital_id, hospital_name, transit_time_min, score, breakdown }, all_scored }` or `{ status: "failed", reason }`. Broadcasts `routing:decision`. |
-| `POST /ml/mce-route` | `{ "req": { event_id, patients: [RouteRequest] }, "global_hospitals": [Hospital] }` | 200 `{ status, assignments: [{ patient_id, hospital_id, hospital_name, transit_min }] }` or `{ status: "failed", reason }`. Broadcasts `mce:triggered`. |
+| `POST /ml/mce-route` | `{ "req": { event_id, patients: [MCEPatient] }, "global_hospitals": [Hospital] }`; an `MCEPatient` is a `RouteRequest` without `hospitals_list` | 200 `{ status, assignments: [{ patient_id, hospital_id, hospital_name, transit_min }] }` or `{ status: "failed", reason }`. Broadcasts `mce:triggered`. |
 | `POST /api/dispatch` | `{ vitals: { heart_rate?, systolic_bp?, spo2?, respiratory_rate?, gcs? }, lat, lng, scene_severity? }` | 200 `{ status, routed_to, hospital_id, transit_min }`. Runs APEX, fetches hospitals from the Node API, routes with NEXUS, broadcasts `message`. With `scene_severity: "SEVERE"` only trauma centres are considered. Errors are returned as 200 `{ status: "error", message }`. |
 | `POST /api/analyze-scene` | multipart form, field `image` | 200 `{ scene_severity, confidence, message }`. **Mock:** decided by file name (`crash`, `severe`, `minor`) and size, not by looking at the image; `confidence` is random. |
 | `POST /api/roadblock` | `{ lat, lng, radius_km = 2.0 }` | 200; adds +15 min to routes whose midpoint is inside the circle. Broadcasts `roadblock:added`. |
@@ -75,8 +75,5 @@ APEX is trained on **synthetic** data; see [ARCHITECTURE.md](ARCHITECTURE.md#the
 
 ## Known mismatches with the frontend
 
-- The driver app's MCE screen (`AmbulanceMCE.jsx`) sends patients without
-  `hospitals_list`, so `/ml/mce-route` answers **422** every time. It also
-  reads `data.allocations`, while the API returns `assignments`.
 - Several frontend calls hard-code `http://localhost:8000` instead of using
   `VITE_ML_API_BASE_URL`, so they break on any other host.

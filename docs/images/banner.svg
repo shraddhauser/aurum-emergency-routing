@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="t d">
+  <title id="t">AURUM</title>
+  <desc id="d">Real-time ambulance routing and hospital coordination</desc>
+  <rect width="1280" height="320" fill="#0D1117"/>
+  <!-- route line with three stops: scene, rerouted hospital, destination -->
+  <g fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
+    <path d="M880 230 L960 230 L960 150 L1050 150 L1050 90 L1150 90" stroke-dasharray="0"/>
+    <path d="M960 150 L960 95 L1010 95" stroke="#8B949E" stroke-dasharray="6 8" opacity="0.6"/>
+  </g>
+  <circle cx="880" cy="230" r="9" fill="#0D1117" stroke="#F59E0B" stroke-width="3"/>
+  <circle cx="1010" cy="95" r="7" fill="#0D1117" stroke="#8B949E" stroke-width="3" opacity="0.7"/>
+  <circle cx="1150" cy="90" r="13" fill="#F59E0B"/>
+  <path d="M1144 90 h12 M1150 84 v12" stroke="#0D1117" stroke-width="3" stroke-linecap="round"/>
+  <!-- heartbeat -->
+  <path d="M96 268 H200 L212 252 L226 288 L240 244 L252 268 H330" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+  <text x="96" y="160" fill="#F0F6FC" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="96" font-weight="800" letter-spacing="2">AURUM</text>
+  <rect x="96" y="178" width="72" height="5" rx="2.5" fill="#F59E0B"/>
+  <text x="96" y="214" fill="#8B949E" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="500">Real-time ambulance routing and hospital coordination</text>
+</svg>

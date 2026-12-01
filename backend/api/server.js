@@ -78,7 +78,7 @@ app.get('/api/hospitals', async (req, res) => {
 app.get('/api/hospitals/:id', async (req, res) => {
   try {
     if (dbConnected) {
-      const result = await pool.query('SELECT * FROM hospitals WHERE id = ', [req.params.id]);
+      const result = await pool.query('SELECT * FROM hospitals WHERE id = $1', [req.params.id]);
       if (result.rows && result.rows.length > 0) return res.json(result.rows[0]);
     }
     const found = MOCK_HOSPITALS.find(h => h.id === req.params.id);

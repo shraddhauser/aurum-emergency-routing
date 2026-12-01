@@ -1,6 +1,5 @@
 import pandas as pd
 import folium
-from folium.plugins import MarkerCluster
 import os
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,7 +48,7 @@ def generate_hospital_map(csv_path=DEFAULT_CSV, output_html=DEFAULT_HTML):
             return 'gray'
 
     # Iterate through the dataset and add markers
-    for idx, row in df_clean.iterrows():
+    for _, row in df_clean.iterrows():
         lat = row['latitude']
         lng = row['longitude']
         name = row.get('name', 'Unknown Center')

@@ -1,7 +1,5 @@
 import pandas as pd
 import numpy as np
-import xgboost as xgb
-import shap
 import pickle
 import os
 import logging
@@ -13,6 +11,8 @@ from pydantic import BaseModel, Field
 from typing import List, Optional
 
 from dotenv import load_dotenv
+
+from nexus import ApexOutput, RouteRequest, BatchRouteRequest, Hospital, route_single_patient, route_mce_batch, add_roadblock, clear_roadblocks
 
 # Local runs read the repo-root .env; variables already set (e.g. by Docker) win
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".env"))
@@ -30,8 +30,6 @@ BROADCAST_URL = f"{NODE_SERVER_URL}/api/internal/broadcast"
 def hub_headers() -> dict:
     """Shared secret the Node hub requires on /api/internal/broadcast."""
     return {"X-Internal-Token": os.getenv("INTERNAL_API_TOKEN", "")}
-
-from nexus import ApexOutput, RouteRequest, BatchRouteRequest, Hospital, route_single_patient, route_mce_batch, add_roadblock, clear_roadblocks
 
 app = FastAPI(title="AURUM ML Engine — APEX & NEXUS")
 
@@ -170,7 +168,7 @@ async def apex_predict(vitals: PatientVitals):
     else:
         base_shap = shap_vals[0]
         
-    shap_dict = {str(feat): round(float(val), 4) for feat, val in zip(feature_names, base_shap)}
+    shap_dict = {str(feat): round(float(val), 4) for feat, val in zip(feature_names, base_shap, strict=True)}
     
     # 3. Algorithm scoring composites
     severity_normalised = ((vitals.gcs_score / 15) * 0.4) + ((vitals.spo2 / 100) * 0.6)
@@ -238,8 +236,8 @@ async def handle_dispatch(req: DispatchRequest):
         try:
             hospitals_resp = requests.get(f"{NODE_SERVER_URL}/api/hospitals", timeout=2)
             hospitals = hospitals_resp.json()
-        except:
-            raise HTTPException(status_code=500, detail="Backend data service unavailable")
+        except Exception as err:
+            raise HTTPException(status_code=500, detail="Backend data service unavailable") from err
             
         h_objs = []
         for x in hospitals:
@@ -391,7 +389,9 @@ async def nexus_route_single(req: RouteRequest):
 
         return routing_result
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # Log the details; do not send internal exception text to the client
+        log.exception("routing failed for patient %s", req.patient_id)
+        raise HTTPException(status_code=500, detail="Routing failed") from e
 
 
 @app.post("/ml/mce-route")
@@ -421,7 +421,8 @@ async def nexus_route_mce(req: BatchRouteRequest, global_hospitals: List[Hospita
 
         return batch_result
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        log.exception("MCE routing failed for event %s", req.event_id)
+        raise HTTPException(status_code=500, detail="MCE routing failed") from e
 
 if __name__ == "__main__":
     import uvicorn

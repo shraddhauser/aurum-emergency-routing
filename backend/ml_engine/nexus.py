@@ -118,7 +118,8 @@ def route_single_patient(req: RouteRequest) -> Dict[str, Any]:
     # 2. Compute Scores
     scored_hospitals = []
     max_transit = max([calculate_transit_time_min(req.patient_lat, req.patient_lng, h.lat, h.lng) for h in eligible_hospitals])
-    if max_transit == 0: max_transit = 1
+    if max_transit == 0:
+        max_transit = 1
     
     for h in eligible_hospitals:
         transit_time = calculate_transit_time_min(req.patient_lat, req.patient_lng, h.lat, h.lng)
@@ -176,9 +177,12 @@ def route_mce_batch(req: BatchRouteRequest, global_hospitals: List[Hospital]) ->
             base_score = p.apex_output.survivability_score * 100 - (t_time * 0.5)
             
             # Apply hard constraint penalities (soften them heavily by setting score to deep negative so optimizer avoids)
-            if p.apex_output.needs_icu and h.avail_icu_beds <= 0: base_score -= 10000
-            if p.apex_output.needs_ventilator and h.avail_ventilators <= 0: base_score -= 10000
-            if p.apex_output.specialist_required == "neurosurgeon" and not h.has_neurosurgery: base_score -= 10000
+            if p.apex_output.needs_icu and h.avail_icu_beds <= 0:
+                base_score -= 10000
+            if p.apex_output.needs_ventilator and h.avail_ventilators <= 0:
+                base_score -= 10000
+            if p.apex_output.specialist_required == "neurosurgeon" and not h.has_neurosurgery:
+                base_score -= 10000
             
             objective_terms.append(base_score * X[p.patient_id][h.id])
             

@@ -3,6 +3,10 @@ import numpy as np
 import random
 import os
 
+# Categories used by the synthetic generator (and therefore known to the APEX encoders)
+CHIEF_COMPLAINTS = ['chest pain', 'head injury', 'trauma', 'burns', 'shortness of breath', 'abdominal pain']
+MECHANISMS = ['fall', 'motor vehicle accident', 'assault', 'burns', 'medical', 'unknown']
+
 def generate_training_data(num_samples=10000, output_path=None):
     """Generate SYNTHETIC patient records (rule-based labels) and save them as CSV.
 
@@ -13,9 +17,9 @@ def generate_training_data(num_samples=10000, output_path=None):
     
     data = []
     
-    chief_complaints = ['chest pain', 'head injury', 'trauma', 'burns', 'shortness of breath', 'abdominal pain']
+    chief_complaints = CHIEF_COMPLAINTS
     genders = ['male', 'female']
-    mechanisms = ['fall', 'motor vehicle accident', 'assault', 'burns', 'medical', 'unknown']
+    mechanisms = MECHANISMS
     
     for _ in range(num_samples):
         age = np.random.randint(18, 90)

@@ -41,9 +41,30 @@ try:
     with open(os.path.join(MODELS_DIR, 'label_encoders.pkl'), 'rb') as f:
         encoders = pickle.load(f)
         le_spec = encoders['specialist']
+        le_cc = encoders.get('chief_complaint')
+        le_moi = encoders.get('mechanism_of_injury')
 except FileNotFoundError:
     print("Warning: ML Models not found. Run train_apex.py first.")
     apex_icu, apex_ventilator, apex_specialist, shap_explainer, le_spec = None, None, None, None, None
+    le_cc, le_moi = None, None
+
+# Models trained before the feature encoders were saved: rebuild them from the
+# generator's category lists. LabelEncoder sorts its classes, so this gives the
+# same codes training used.
+if le_cc is None or le_moi is None:
+    from sklearn.preprocessing import LabelEncoder
+    from generate_training_data import CHIEF_COMPLAINTS, MECHANISMS
+    le_cc = LabelEncoder().fit(CHIEF_COMPLAINTS)
+    le_moi = LabelEncoder().fit(MECHANISMS)
+
+UNKNOWN_CATEGORY = -1
+
+
+def encode_category(encoder, value: str) -> int:
+    """Encode text exactly as training did; UNKNOWN_CATEGORY for unseen values."""
+    key = value.strip().lower()
+    classes = list(encoder.classes_)
+    return classes.index(key) if key in classes else UNKNOWN_CATEGORY
 
 
 class PatientVitals(BaseModel):
@@ -67,9 +88,10 @@ def preprocess_input(data: PatientVitals) -> pd.DataFrame:
     
     # Safe encoding maps
     sex_encoded = 1 if data.sex.lower() == 'male' else 0
-    # In production, these should use the strict LabelEncoder mappings saved during train
-    cc_encoded = abs(hash(data.chief_complaint)) % 5 
-    moi_encoded = abs(hash(data.mechanism_of_injury)) % 5
+    # Same LabelEncoder codes as training (previously abs(hash(text)) % 5, which
+    # changed on every process start and never matched the training codes)
+    cc_encoded = encode_category(le_cc, data.chief_complaint)
+    moi_encoded = encode_category(le_moi, data.mechanism_of_injury)
 
     df = pd.DataFrame([{
         'age': data.age,

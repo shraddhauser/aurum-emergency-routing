@@ -3,6 +3,7 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import { runSim01, stopSim01, MOCK_HOSPITALS, MOCK_AMBULANCE } from './simEngine.js';
 import { setupSwagger } from './swaggerDoc.js';
+import { validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema } from './validation.js';
 
 /**
  * Builds the Express app. The pg pool is injected so tests can pass a fake.
@@ -66,7 +67,7 @@ export function createApp({ pool, dbConnected = false } = {}) {
     }
   });
 
-  app.put('/api/hospitals/:id/resources', async (req, res) => {
+  app.put('/api/hospitals/:id/resources', validateBody(hospitalResourcesSchema), async (req, res) => {
     const { avail_icu_beds, avail_gen_beds, avail_ventilators, current_load_pct } = req.body;
     try {
       const result = await pool.query(`
@@ -75,6 +76,10 @@ export function createApp({ pool, dbConnected = false } = {}) {
         WHERE id = $5 RETURNING *
       `, [avail_icu_beds, avail_gen_beds, avail_ventilators, current_load_pct, req.params.id]);
     
+      if (!result.rows || result.rows.length === 0) {
+        return res.status(404).json({ error: 'Hospital not found' });
+      }
+
       // Broadcast status to all interfaces
       app.locals.io.emit('hospital:status_update', result.rows[0]);
       res.json(result.rows[0]);
@@ -103,7 +108,7 @@ export function createApp({ pool, dbConnected = false } = {}) {
     }
   });
 
-  app.post('/api/patients/:id/vitals', async (req, res) => {
+  app.post('/api/patients/:id/vitals', validateBody(vitalsSchema), async (req, res) => {
     const { heart_rate, systolic_bp, diastolic_bp, spo2, respiratory_rate, temperature, gcs_score, source } = req.body;
     try {
       const result = await pool.query(`
@@ -137,7 +142,7 @@ export function createApp({ pool, dbConnected = false } = {}) {
     }
   });
 
-  app.put('/api/ambulances/:id/location', async (req, res) => {
+  app.put('/api/ambulances/:id/location', validateBody(locationSchema), async (req, res) => {
     const { lat, lng } = req.body;
     try {
       const result = await pool.query('UPDATE ambulances SET current_lat = $1, current_lng = $2, last_location_update = NOW() WHERE id = $3 RETURNING *', [lat, lng, req.params.id]);

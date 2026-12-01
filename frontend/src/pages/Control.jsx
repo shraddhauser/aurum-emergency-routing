@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { Power, ShieldAlert, Radio, Lock, MapPinOff } from 'lucide-react';
+import { Power, Radio, Lock, MapPinOff } from 'lucide-react';
 import axios from 'axios';
 
 export default function Control() {
   const [toggles, setToggles] = useState({
     autoDispatch: true,
-    gridLockdown: false,
     radioOverride: false,
     publicAlert: false,
   });
@@ -91,23 +90,6 @@ export default function Control() {
           <p className="text-sm text-slate-500 mt-2">Allows the APEX algorithm to automatically assign units to incidents based on severity without human authorization.</p>
         </div>
 
-        {/* Toggle Card 2 */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-rose-200 bg-gradient-to-br from-white to-rose-50">
-          <div className="flex justify-between items-start mb-4">
-            <div className="p-3 bg-rose-100 text-rose-600 rounded-lg">
-              <ShieldAlert className="h-6 w-6" />
-            </div>
-            <button 
-              onClick={() => handleToggle('gridLockdown')}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${toggles.gridLockdown ? 'bg-rose-600' : 'bg-slate-300'}`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${toggles.gridLockdown ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
-          <h3 className="text-lg font-bold text-rose-900">City Grid Lockdown</h3>
-          <p className="text-sm text-rose-700/80 mt-2">Restricts civilian traffic light patterns to establish green corridors for emergency services across all major arteries.</p>
-        </div>
-        
         {/* Toggle Card 3 */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
           <div className="flex justify-between items-start mb-4">

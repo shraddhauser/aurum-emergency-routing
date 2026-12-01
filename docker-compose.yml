@@ -18,7 +18,9 @@ services:
       - ./backend/db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql
       - ./backend/db/seed.sql:/docker-entrypoint-initdb.d/2-seed.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Over TCP: on first start the image runs a temporary init server on the
+      # Unix socket only, so a socket check reports ready before the API can connect
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 20

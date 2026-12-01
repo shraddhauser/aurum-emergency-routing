@@ -137,3 +137,10 @@ class TestMceRoute:
 
     def test_missing_global_hospitals_gives_422(self, client):
         assert client.post("/ml/mce-route", json={"req": {"event_id": "E", "patients": []}}).status_code == 422
+
+
+def test_broadcasts_carry_the_internal_token(client, no_network, monkeypatch):
+    monkeypatch.setenv("INTERNAL_API_TOKEN", "secret-for-test")
+    res = client.post("/api/roadblock", json={"lat": PUNE[0], "lng": PUNE[1]})
+    assert res.status_code == 200
+    assert no_network.posts[0]["headers"] == {"X-Internal-Token": "secret-for-test"}

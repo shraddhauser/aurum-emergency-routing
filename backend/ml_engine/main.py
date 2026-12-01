@@ -10,7 +10,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
 
+from dotenv import load_dotenv
+
+# Local runs read the repo-root .env; variables already set (e.g. by Docker) win
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".env"))
+
 NODE_SERVER_URL = os.getenv("NODE_SERVER_URL", "http://localhost:3001")
+BROADCAST_URL = f"{NODE_SERVER_URL}/api/internal/broadcast"
+
+
+def hub_headers() -> dict:
+    """Shared secret the Node hub requires on /api/internal/broadcast."""
+    return {"X-Internal-Token": os.getenv("INTERNAL_API_TOKEN", "")}
 
 from nexus import ApexOutput, RouteRequest, BatchRouteRequest, Hospital, route_single_patient, route_mce_batch, add_roadblock, clear_roadblocks
 
@@ -245,7 +256,7 @@ async def handle_dispatch(req: DispatchRequest):
                 "severity": req.scene_severity
             }
         }
-        requests.post(f"{NODE_SERVER_URL}/api/internal/broadcast", json={
+        requests.post(BROADCAST_URL, headers=hub_headers(), json={
             "event": "message", 
             "payload": dist_data
         }, timeout=2)
@@ -300,7 +311,7 @@ async def trigger_roadblock(block: Roadblock):
     # Broadcast to Node server so all clients know
     try:
         payload = {"lat": block.lat, "lng": block.lng, "radius_km": block.radius_km}
-        requests.post(f"{NODE_SERVER_URL}/api/internal/broadcast", json={
+        requests.post(BROADCAST_URL, headers=hub_headers(), json={
             "event": "roadblock:added",
             "payload": payload
         }, timeout=2)
@@ -337,7 +348,7 @@ async def nexus_route_single(req: RouteRequest):
         }
         
         try:
-            requests.post(f"{NODE_SERVER_URL}/api/internal/broadcast", json={
+            requests.post(BROADCAST_URL, headers=hub_headers(), json={
                 "event": "routing:decision",
                 "payload": payload
             }, timeout=2)
@@ -367,7 +378,7 @@ async def nexus_route_mce(req: BatchRouteRequest, global_hospitals: List[Hospita
                 "patient_ids": [p.patient_id for p in req.patients],
                 "assignments": batch_result.get("assignments", [])
             }
-            requests.post(f"{NODE_SERVER_URL}/api/internal/broadcast", json={
+            requests.post(BROADCAST_URL, headers=hub_headers(), json={
                 "event": "mce:triggered",
                 "payload": payload
             }, timeout=2)

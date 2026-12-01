@@ -33,6 +33,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
       API_PORT: 3001
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env}
     ports:
       - "3001:3001"
     depends_on:
@@ -49,6 +50,7 @@ services:
     container_name: aurum_ml
     environment:
       NODE_SERVER_URL: http://api:3001
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env}
     ports:
       - "8000:8000"
     depends_on:

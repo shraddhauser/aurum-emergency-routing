@@ -1,6 +1,7 @@
 import express from 'express';
 import { Server } from 'socket.io';
 import cors from 'cors';
+import { timingSafeEqual } from 'crypto';
 import { runSim01, stopSim01, MOCK_HOSPITALS, MOCK_AMBULANCE } from './simEngine.js';
 import { setupSwagger } from './swaggerDoc.js';
 import { validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema } from './validation.js';
@@ -11,7 +12,16 @@ import { validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema } f
  *   - dbConnected: whether the pool reached Postgres (else routes fall back to mock data)
  *   - io: the Socket.io server, attached by createSocketServer()
  */
-export function createApp({ pool, dbConnected = false } = {}) {
+// Events the ML engine may ask the hub to broadcast (see docs/EVENTS.md)
+export const INTERNAL_BROADCAST_EVENTS = ['routing:decision', 'roadblock:added', 'mce:triggered', 'message'];
+
+function tokensMatch(given, expected) {
+  const a = Buffer.from(String(given));
+  const b = Buffer.from(String(expected));
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function createApp({ pool, dbConnected = false, internalToken = process.env.INTERNAL_API_TOKEN } = {}) {
   const app = express();
   app.locals.dbConnected = dbConnected;
   app.locals.io = null;
@@ -163,11 +173,22 @@ export function createApp({ pool, dbConnected = false } = {}) {
     stopSim01();
     res.json({ message: 'Simulation 01 Stopped' });
   });
-  // Internal webhook for ML Engine to trigger broadcasts
+  // Internal webhook for ML Engine to trigger broadcasts.
+  // Only callers holding INTERNAL_API_TOKEN may use it, and only for known events.
   app.post('/api/internal/broadcast', (req, res) => {
+    if (!internalToken) {
+      return res.status(503).json({ error: 'Internal broadcast is disabled: INTERNAL_API_TOKEN is not set' });
+    }
+    const given = req.get('X-Internal-Token');
+    if (!given || !tokensMatch(given, internalToken)) {
+      return res.status(401).json({ error: 'Missing or invalid X-Internal-Token' });
+    }
     const { event, payload } = req.body;
     if (!event || !payload) {
       return res.status(400).json({ error: "Missing event or payload" });
+    }
+    if (!INTERNAL_BROADCAST_EVENTS.includes(event)) {
+      return res.status(400).json({ error: `Event not allowed: ${event}` });
     }
   
     // Forward the ML event to all connected dashboard and ambulance clients

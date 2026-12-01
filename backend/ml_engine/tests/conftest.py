@@ -39,8 +39,8 @@ class _NoNetwork:
         self.posts = []
         self.hospitals = hospitals or []
 
-    def post(self, url, json=None, timeout=None, **_):
-        self.posts.append({"url": url, "json": json})
+    def post(self, url, json=None, timeout=None, headers=None, **_):
+        self.posts.append({"url": url, "json": json, "headers": headers or {}})
         return _Resp({"success": True})
 
     def get(self, url, timeout=None, **_):

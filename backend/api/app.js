@@ -15,19 +15,34 @@ import { validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema, am
 // Events the ML engine may ask the hub to broadcast (see docs/EVENTS.md)
 export const INTERNAL_BROADCAST_EVENTS = ['routing:decision', 'roadblock:added', 'mce:triggered', 'message'];
 
+export const DEFAULT_CORS_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
+/** CORS_ORIGINS="https://a.example,https://b.example" -> array; unset -> the local frontend */
+export function parseCorsOrigins(value = process.env.CORS_ORIGINS) {
+  const list = (value || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return list.length ? list : DEFAULT_CORS_ORIGINS;
+}
+
 function tokensMatch(given, expected) {
   const a = Buffer.from(String(given));
   const b = Buffer.from(String(expected));
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function createApp({ pool, dbConnected = false, internalToken = process.env.INTERNAL_API_TOKEN } = {}) {
+export function createApp({
+  pool,
+  dbConnected = false,
+  internalToken = process.env.INTERNAL_API_TOKEN,
+  corsOrigins = parseCorsOrigins(),
+} = {}) {
   const app = express();
   app.locals.dbConnected = dbConnected;
+  app.locals.corsOrigins = corsOrigins;
   app.locals.io = null;
 
   // Middleware
-  app.use(cors());
+  // Only the configured frontend origins may call the API from a browser
+  app.use(cors({ origin: corsOrigins }));
   app.use(express.json());
   setupSwagger(app);
 
@@ -207,7 +222,7 @@ export function createApp({ pool, dbConnected = false, internalToken = process.e
 export function createSocketServer(httpServer, app) {
   const io = new Server(httpServer, {
     cors: {
-      origin: "*",
+      origin: app?.locals.corsOrigins ?? parseCorsOrigins(),
       methods: ["GET", "POST", "PUT"]
     }
   });

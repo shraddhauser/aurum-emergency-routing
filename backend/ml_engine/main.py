@@ -27,9 +27,13 @@ from nexus import ApexOutput, RouteRequest, BatchRouteRequest, Hospital, route_s
 
 app = FastAPI(title="AURUM ML Engine — APEX & NEXUS")
 
+# Comma-separated list of browser origins allowed to call the ML engine
+CORS_ORIGINS = [o.strip() for o in os.getenv(
+    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

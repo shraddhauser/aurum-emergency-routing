@@ -33,6 +33,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
       API_PORT: 3001
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env}
     ports:
       - "3001:3001"
@@ -50,6 +51,7 @@ services:
     container_name: aurum_ml
     environment:
       NODE_SERVER_URL: http://api:3001
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env}
     ports:
       - "8000:8000"

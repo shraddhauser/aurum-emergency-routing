@@ -35,3 +35,15 @@ code; the scripts themselves were not carried over to this repository.
 | REV-6 | `POST /api/sim/01/stop` did not stop the demo: `stopSim01()` cleared a timer key that was never set, so the scripted decision, reroute and arrival still fired, and ambulance animations kept emitting. Found while writing `sim.test.js`. | Track the scripted timeouts and clear them along with the animation intervals. |
 | REV-7 | Mass-casualty routing failed on every fresh install: `requirements.txt` did not pin PuLP, and PuLP 4.x removed `LpVariable.dicts`. Found by `test_mce.py`. | Pin `pulp<4`. |
 | REV-8 | APEX saw different inputs after every restart: `main.py` encoded `chief_complaint` and `mechanism_of_injury` as `abs(hash(text)) % 5`. Python randomises string hashes per process, `% 5` folded 6 categories onto 5, and training had used `LabelEncoder` codes anyway (train/serve skew). | Training saves both encoders; `main.py` uses them (unseen text gets `-1`); older model folders rebuild the same encoders from the generator's category lists. |
+| REV-9 | Sim_01's reroute never reached the screen. Hackathon commit `28ce1ab` (final day, alongside a batch of `fix_*.js` patch scripts) deleted `socket.on('routing:reroute')` from `useStore.js`, while the same commit added the driver's "ROUTE CHANGED" modal, which waits for the notification that handler creates. Found while writing `docs/EVENTS.md`. | Handler restored. Checked in a browser: the modal appears at T+27 s with the fix and not without it. |
+| REV-10 | `pages/Control.jsx` had a "City Grid Lockdown" card claiming to "restrict civilian traffic light patterns to establish green corridors"; the toggle only flipped local state. This is likely the source of the "traffic signal control" claim. | Card removed. (The page is not routed, so no screen changed.) |
+
+## Open
+
+| ID | Problem |
+|---|---|
+| OPEN-1 | The driver app's MCE screen (`AmbulanceMCE.jsx`) sends patients without `hospitals_list`, so `/ml/mce-route` answers 422 every time; it also reads `data.allocations` instead of `assignments`. |
+| OPEN-2 | `POST /api/internal/broadcast` is unauthenticated and relays any event; `ambulance:location` is not validated; CORS is `*` on both services. |
+| OPEN-3 | Several frontend calls hard-code `http://localhost:8000`, ignoring `VITE_ML_API_BASE_URL`. |
+| OPEN-4 | ESLint reports 33 existing errors (mostly unused variables); Ruff reports unused imports and a bare `except`. Lint is not in CI yet. |
+

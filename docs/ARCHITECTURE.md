@@ -34,7 +34,7 @@ flowchart LR
   REST --> HUB
   SIM --> HUB
   ML -- "GET /api/hospitals" --> REST
-  ML -- "POST /api/internal/broadcast" --> HUB
+  ML -- "POST /api/internal/broadcast<br/>(X-Internal-Token)" --> HUB
 ```
 
 ## Walkthrough

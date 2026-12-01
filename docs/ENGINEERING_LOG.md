@@ -38,12 +38,15 @@ code; the scripts themselves were not carried over to this repository.
 | REV-9 | Sim_01's reroute never reached the screen. Hackathon commit `28ce1ab` (final day, alongside a batch of `fix_*.js` patch scripts) deleted `socket.on('routing:reroute')` from `useStore.js`, while the same commit added the driver's "ROUTE CHANGED" modal, which waits for the notification that handler creates. Found while writing `docs/EVENTS.md`. | Handler restored. Checked in a browser: the modal appears at T+27 s with the fix and not without it. |
 | REV-10 | `pages/Control.jsx` had a "City Grid Lockdown" card claiming to "restrict civilian traffic light patterns to establish green corridors"; the toggle only flipped local state. This is likely the source of the "traffic signal control" claim. | Card removed. (The page is not routed, so no screen changed.) |
 | REV-11 | The driver app's MCE button always got 422: `BatchRouteRequest` reused `RouteRequest`, which requires a per-patient `hospitals_list`, but a batch is routed over `global_hospitals` and the UI sends none. The screen also read `data.allocations` (the API returns `assignments`) and put patients without coordinates in Mumbai, 170 min from the Pune hospitals. | New `MCEPatient` model for batch patients; the screen reads `assignments`, reports failures and falls back to central Pune. Checked in a browser against the full stack, plus a regression test with the UI's exact payload. |
+| REV-12 | Security review: `POST /api/internal/broadcast` let anyone make every screen show any event (e.g. a fake reroute); the hub re-broadcast unvalidated `ambulance:location`; CORS was `*` on both services; error responses included raw driver messages (`invalid input syntax for type uuid: …`). | Shared `X-Internal-Token` with an event allow-list; socket validation; `CORS_ORIGINS`; a central `{ error, code }` handler. Each has tests; the injection attempt was also run against the real database. |
+| REV-13 | Lint: ESLint reported 33 errors, 2 of them false positives (components used only as JSX), the rest dead code; Ruff found unused imports, a bare `except`, and 500 responses returning internal exception text. | `react/jsx-uses-vars`, dead code removed, `ruff.toml`; both now run in CI and pre-commit. |
 
 ## Open
 
 | ID | Problem |
 |---|---|
-| OPEN-2 | `POST /api/internal/broadcast` is unauthenticated and relays any event; `ambulance:location` is not validated; CORS is `*` on both services. |
 | OPEN-3 | Several frontend calls hard-code `http://localhost:8000`, ignoring `VITE_ML_API_BASE_URL`. |
-| OPEN-4 | ESLint reports 33 existing errors (mostly unused variables); Ruff reports unused imports and a bare `except`. Lint is not in CI yet. |
+| OPEN-5 | The hospital Resources page's Save button shows a success toast but never calls the API. |
+| OPEN-6 | No user authentication or roles; socket clients are not authenticated. |
+| OPEN-7 | `routing:decision` has two payload shapes (ML vs Sim_01); `ambulance:status` and `message` have no listener. |
 

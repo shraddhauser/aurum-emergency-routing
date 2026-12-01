@@ -11,7 +11,7 @@ hospital that can treat the patient, and every screen updates at once through
 a Socket.io hub. It is a **hackathon prototype** from team Rapid Grid (Google
 Solution Challenge 2026; Ignisia Hackathon finalist), built for Pune with
 **simulated** city data and an APEX model trained on **synthetic** patients,
-so it makes no clinical claims. All 102 automated tests (36 Node, 56 Python,
+so it makes no clinical claims. All 159 automated tests (77 Node, 72 Python,
 10 frontend) pass in CI ([results](#results)).
 
 ## Demo
@@ -106,6 +106,9 @@ and [API.md](docs/API.md).
 - Sim_01: a scripted heart-attack scenario with dispatch, pickup, a reroute
   to a Cath Lab hospital, and arrival.
 - Mock fallback data when the database is down.
+- Hardening: token-protected service-to-service broadcasts, validated REST
+  and socket input, configured CORS origins, `{ error, code }` errors with no
+  internal details, structured logs, and `/health` on both services.
 - ORACLE capacity forecasting **(planned)**: UI label only.
 - HELIX learning from outcomes **(planned)**: UI label only.
 - Scene-photo severity (`/api/analyze-scene`) **(mock)**: decided by file name
@@ -118,11 +121,11 @@ synthetic and the city is simulated. What is measured:
 
 | Metric | Value | Source | Reproduce |
 |---|---|---|---|
-| Node API tests | 36 passed | `backend/api/tests/` | `cd backend/api && npm test` |
-| ML engine tests | 56 passed | `backend/ml_engine/tests/` | `cd backend/ml_engine && pytest` |
+| Node API tests | 77 passed | `backend/api/tests/` | `cd backend/api && npm test` |
+| ML engine tests | 72 passed | `backend/ml_engine/tests/` | `cd backend/ml_engine && pytest` |
 | Frontend smoke tests | 10 passed | `frontend/src/test/` | `cd frontend && npm test` |
-| Node API statement coverage | 86.8% | [docs/TESTING.md](docs/TESTING.md) | `cd backend/api && npm run test:coverage` |
-| ML engine statement coverage | 93% | [docs/TESTING.md](docs/TESTING.md) | `cd backend/ml_engine && pytest --cov` |
+| Node API statement coverage | 96.7% | [docs/TESTING.md](docs/TESTING.md) | `cd backend/api && npm run test:coverage` |
+| ML engine statement coverage | 92% | [docs/TESTING.md](docs/TESTING.md) | `cd backend/ml_engine && pytest --cov` |
 
 **Limitations of these results:**
 - APEX is trained and evaluated on data from
@@ -139,8 +142,9 @@ synthetic and the city is simulated. What is measured:
 You need Docker. For running services outside Docker you also need Node 20+
 and Python 3.11+.
 
-1. Copy the env file and fill in a Postgres password and a free
-   [Stadia Maps](https://client.stadiamaps.com/) key (map tiles).
+1. Copy the env file and fill in a Postgres password, an
+   `INTERNAL_API_TOKEN` (any long random string, e.g. `openssl rand -hex 32`)
+   and a free [Stadia Maps](https://client.stadiamaps.com/) key (map tiles).
 
    Linux/macOS:
    ```bash
@@ -182,11 +186,12 @@ cd backend/ml_engine && pip install -r requirements-dev.txt && pytest
 cd frontend && npm ci && npm test
 ```
 
-Expected: `Tests: 36 passed`, `56 passed`, and `Tests 10 passed`. Every suite
+Expected: `Tests: 77 passed`, `72 passed`, and `Tests 10 passed`. Every suite
 runs offline in seconds: the Node tests use a fake database pool, the Python
 tests train a small APEX model on synthetic data in a temp folder, and the
 frontend test stubs the map. Together they cover the REST routes and their
-validation, socket relaying, the Sim_01 timeline (including stop), NEXUS
+validation, error responses, broadcast authentication, CORS, SQL injection,
+socket relaying and validation, the Sim_01 timeline (including stop), NEXUS
 constraints and roadblocks, mass-casualty capacity limits, the APEX API and
 its text encoding, the MCE payload the UI sends, and every frontend route. Details in
 [docs/TESTING.md](docs/TESTING.md).
@@ -223,15 +228,16 @@ docs/           ARCHITECTURE, EVENTS, API, DECISIONS, TESTING, ENGINEERING_LOG, 
 
 ## Limitations and future work
 
-- `POST /api/internal/broadcast` is unauthenticated and relays any event; the
-  socket hub does not validate `ambulance:location`. CORS is open (`*`) on
-  both services.
+- No user authentication or roles: anyone who can reach the apps can use
+  them, and the driver "PIN" is a demo. Socket clients are not authenticated
+  either; only the service-to-service broadcast route is.
 - Several frontend calls hard-code `localhost:8000`.
+- The hospital Resources page's Save button shows a success message but does
+  not call the API.
 - `routing:decision` has two payload shapes (ML vs Sim_01).
 - Real road routing (OSRM or similar) instead of straight-line estimates.
 - Use PostGIS for nearest-hospital queries.
 - ORACLE forecasting and HELIX feedback learning are not built.
-- No authentication or roles for the apps; the driver "PIN" is a demo.
 
 ## Credits, licence, contact
 

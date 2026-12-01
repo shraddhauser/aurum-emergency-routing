@@ -7,11 +7,13 @@ in `backend/api/app.js` (`createSocketServer`); all browser listeners are in
 **Direction:** C→S = a browser sends it to the hub. S→all = the hub broadcasts
 it to every connected client (`io.emit`). The ML engine has no socket
 connection: it asks the hub to broadcast by calling
-`POST /api/internal/broadcast` with `{ event, payload }`.
+`POST /api/internal/broadcast` with `{ event, payload }` and the shared
+`X-Internal-Token`. Only `routing:decision`, `roadblock:added`,
+`mce:triggered` and `message` are accepted there.
 
 | Event | Direction | Payload | Emitted by | Listened to by |
 |---|---|---|---|---|
-| `ambulance:location` | C→S | `{ ambulance_id, lat, lng }` | Ambulance app, `updateAmbulanceLocation()` when the socket is connected (otherwise it falls back to `PUT /api/ambulances/:id/location`) | Hub: re-broadcast unchanged as `ambulance:location_broadcast` |
+| `ambulance:location` | C→S | `{ ambulance_id, lat, lng }` | Ambulance app, `updateAmbulanceLocation()` when the socket is connected (otherwise it falls back to `PUT /api/ambulances/:id/location`) | Hub: validated (`ambulance_id` 1 to 64 chars, lat/lng in range); valid messages are re-broadcast as `ambulance:location_broadcast` with only those three fields, invalid ones are dropped |
 | `ambulance:location_broadcast` | S→all | `{ ambulance_id, lat, lng, route? }` where `route` is `[[lng, lat], …]` | Hub relay of `ambulance:location`; `PUT /api/ambulances/:id/location`; Sim_01 animation steps (with `route` at T+15 s to redraw the line) | All apps: `updateAmbulanceLocation()` moves the marker |
 | `vitals:update` | S→all | `{ patient_id, vitals }`; `vitals` is the inserted `vitals_stream` row (`heart_rate`, `systolic_bp`, `diastolic_bp`, `spo2`, `respiratory_rate`, `temperature`, `gcs_score`, `source`, …) | `POST /api/patients/:id/vitals` (the patient monitor posts every 3 s) | All apps: `pushVitals()` |
 | `hospital:status_update` | S→all | Usually the full `hospitals` row after an update. Sim_01 arrival (T+36 s) sends `{ id: "H-01", message }` instead. | `PUT /api/hospitals/:id/resources`; Sim_01 arrival | All apps: merged into the hospital with the same `id` |
@@ -39,7 +41,7 @@ From `backend/api/simEngine.js`; checked by `backend/api/tests/sim.test.js`.
 
 ## Known gaps
 
-- `POST /api/internal/broadcast` has no authentication and relays **any**
-  event name with any payload to every client.
-- The hub re-broadcasts `ambulance:location` without validating it.
+- Socket clients are not authenticated: any client can connect and send
+  `ambulance:location` (it is validated, not authorised).
+- Every event goes to every client; there are no rooms.
 - The two `routing:decision` shapes should be unified.

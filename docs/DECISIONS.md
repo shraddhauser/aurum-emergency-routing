@@ -99,3 +99,19 @@ ADR-005 onward were made while preparing this repository.
 - Trade-off accepted: Each image build retrains. The data is deterministic
   (seed 42), but `train_test_split` is not seeded, so models can differ
   slightly between builds.
+
+## ADR-008: A shared token for service-to-service broadcasts
+
+- Context: The ML engine reaches clients only by asking the Node hub to
+  broadcast (`POST /api/internal/broadcast`), and that route accepted anyone.
+- Options considered: network isolation only (Docker network); a shared
+  secret header; mutual TLS; signed JWTs between services.
+- Decision: A shared `INTERNAL_API_TOKEN` sent as `X-Internal-Token`,
+  compared in constant time, plus an allow-list of the four events the ML
+  engine sends. Without the token configured the route refuses everything.
+- Why: Two services owned by one team; a header is simple to rotate through
+  `.env` and works in Docker and local runs alike. The allow-list limits the
+  damage if the token leaks.
+- Trade-off accepted: One static secret shared by both services; no expiry or
+  per-caller identity.
+

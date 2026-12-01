@@ -51,7 +51,7 @@ describe('GET /api/hospitals/:id', () => {
     const { app } = buildApp({ respond: () => [] });
     const res = await request(app).get('/api/hospitals/does-not-exist');
     expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: 'Hospital not found' });
+    expect(res.body).toEqual({ error: 'Hospital not found', code: 'NOT_FOUND' });
   });
 });
 

@@ -55,6 +55,7 @@ export function validateBody(schema) {
     if (!result.success) {
       return res.status(400).json({
         error: 'Invalid request body',
+        code: 'VALIDATION_ERROR',
         details: result.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
       });
     }

@@ -4,6 +4,7 @@ import cors from 'cors';
 import { timingSafeEqual } from 'crypto';
 import { runSim01, stopSim01, MOCK_HOSPITALS, MOCK_AMBULANCE } from './simEngine.js';
 import { setupSwagger } from './swaggerDoc.js';
+import { sendError, notFoundHandler, errorHandler } from './errors.js';
 import {
   validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema, ambulanceLocationMessageSchema,
   newPatientSchema, internalBroadcastSchema,
@@ -37,6 +38,7 @@ export function createApp({
   dbConnected = false,
   internalToken = process.env.INTERNAL_API_TOKEN,
   corsOrigins = parseCorsOrigins(),
+  logger = console,
 } = {}) {
   const app = express();
   app.locals.dbConnected = dbConnected;
@@ -79,7 +81,7 @@ export function createApp({
     }
   });
 
-  app.get('/api/hospitals/:id', async (req, res) => {
+  app.get('/api/hospitals/:id', async (req, res, next) => {
     try {
       if (app.locals.dbConnected) {
         const result = await pool.query('SELECT * FROM hospitals WHERE id = $1', [req.params.id]);
@@ -87,15 +89,15 @@ export function createApp({
       }
       const found = MOCK_HOSPITALS.find(h => h.id === req.params.id);
       if (found) return res.json(found);
-      res.status(404).json({ error: 'Hospital not found' });
+      sendError(res, 404, 'NOT_FOUND', 'Hospital not found');
     } catch (error) {
       const found = MOCK_HOSPITALS.find(h => h.id === req.params.id);
       if (found) return res.json(found);
-      res.status(500).json({ error: error.message });
+      next(error);
     }
   });
 
-  app.put('/api/hospitals/:id/resources', validateBody(hospitalResourcesSchema), async (req, res) => {
+  app.put('/api/hospitals/:id/resources', validateBody(hospitalResourcesSchema), async (req, res, next) => {
     const { avail_icu_beds, avail_gen_beds, avail_ventilators, current_load_pct } = req.body;
     try {
       const result = await pool.query(`
@@ -105,14 +107,14 @@ export function createApp({
       `, [avail_icu_beds, avail_gen_beds, avail_ventilators, current_load_pct, req.params.id]);
     
       if (!result.rows || result.rows.length === 0) {
-        return res.status(404).json({ error: 'Hospital not found' });
+        return sendError(res, 404, 'NOT_FOUND', 'Hospital not found');
       }
 
       // Broadcast status to all interfaces
       app.locals.io.emit('hospital:status_update', result.rows[0]);
       res.json(result.rows[0]);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      next(error);
     }
   });
 
@@ -122,7 +124,7 @@ export function createApp({
   });
 
   // 2.2 Patient & Vitals Endpoints
-  app.post('/api/patients', validateBody(newPatientSchema), async (req, res) => {
+  app.post('/api/patients', validateBody(newPatientSchema), async (req, res, next) => {
     const { ambulance_id, age, sex, chief_complaint, mechanism_of_injury } = req.body;
     const sessionCode = 'P-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.floor(Math.random()*1000);
     try {
@@ -132,11 +134,11 @@ export function createApp({
       `, [sessionCode, ambulance_id, age, sex, chief_complaint, mechanism_of_injury]);
       res.status(201).json(result.rows[0]);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      next(error);
     }
   });
 
-  app.post('/api/patients/:id/vitals', validateBody(vitalsSchema), async (req, res) => {
+  app.post('/api/patients/:id/vitals', validateBody(vitalsSchema), async (req, res, next) => {
     const { heart_rate, systolic_bp, diastolic_bp, spo2, respiratory_rate, temperature, gcs_score, source } = req.body;
     try {
       const result = await pool.query(`
@@ -148,7 +150,7 @@ export function createApp({
       app.locals.io.emit('vitals:update', { patient_id: req.params.id, vitals: result.rows[0] });
       res.status(201).json(result.rows[0]);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      next(error);
     }
   });
 
@@ -170,14 +172,14 @@ export function createApp({
     }
   });
 
-  app.put('/api/ambulances/:id/location', validateBody(locationSchema), async (req, res) => {
+  app.put('/api/ambulances/:id/location', validateBody(locationSchema), async (req, res, next) => {
     const { lat, lng } = req.body;
     try {
       const result = await pool.query('UPDATE ambulances SET current_lat = $1, current_lng = $2, last_location_update = NOW() WHERE id = $3 RETURNING *', [lat, lng, req.params.id]);
       app.locals.io.emit('ambulance:location_broadcast', { ambulance_id: req.params.id, lat, lng });
       res.json(result.rows[0]);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      next(error);
     }
   });
 
@@ -195,19 +197,19 @@ export function createApp({
   // Only callers holding INTERNAL_API_TOKEN may use it, and only for known events.
   app.post('/api/internal/broadcast', (req, res) => {
     if (!internalToken) {
-      return res.status(503).json({ error: 'Internal broadcast is disabled: INTERNAL_API_TOKEN is not set' });
+      return sendError(res, 503, 'NOT_CONFIGURED', 'Internal broadcast is disabled: INTERNAL_API_TOKEN is not set');
     }
     const given = req.get('X-Internal-Token');
     if (!given || !tokensMatch(given, internalToken)) {
-      return res.status(401).json({ error: 'Missing or invalid X-Internal-Token' });
+      return sendError(res, 401, 'UNAUTHORIZED', 'Missing or invalid X-Internal-Token');
     }
     const parsed = internalBroadcastSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Body must be { event: string, payload: object }' });
+      return sendError(res, 400, 'VALIDATION_ERROR', 'Body must be { event: string, payload: object }');
     }
     const { event, payload } = parsed.data;
     if (!INTERNAL_BROADCAST_EVENTS.includes(event)) {
-      return res.status(400).json({ error: `Event not allowed: ${event}` });
+      return sendError(res, 400, 'EVENT_NOT_ALLOWED', 'Event not allowed');
     }
   
     // Forward the ML event to all connected dashboard and ambulance clients
@@ -215,6 +217,10 @@ export function createApp({
     console.log(`📡 Broadcasted internal event [${event}] to connected clients.`);
     res.json({ success: true, relayed: true });
   });
+
+  // Unknown routes and every error end here: { error, code }, no stack traces
+  app.use(notFoundHandler);
+  app.use(errorHandler(logger));
 
   return app;
 }

@@ -12,3 +12,4 @@ pydantic
 python-dotenv
 pulp
 requests
+python-multipart

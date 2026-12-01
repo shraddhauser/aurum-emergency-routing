@@ -10,6 +10,6 @@ psycopg2-binary
 sqlalchemy
 pydantic
 python-dotenv
-pulp
+pulp<4  # 4.x removed LpVariable.dicts, used by route_mce_batch
 requests
 python-multipart

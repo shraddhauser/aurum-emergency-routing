@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
 
-NODE_SERVER_URL = "http://localhost:3001"
+NODE_SERVER_URL = os.getenv("NODE_SERVER_URL", "http://localhost:3001")
 
 from nexus import ApexOutput, RouteRequest, BatchRouteRequest, Hospital, route_single_patient, route_mce_batch, add_roadblock, clear_roadblocks
 

@@ -3,7 +3,15 @@ import folium
 from folium.plugins import MarkerCluster
 import os
 
-def generate_hospital_map(csv_path='pune_hospitals_corrected.csv', output_html='pune_hospitals_map.html'):
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_CSV = os.path.join(REPO_ROOT, 'data', 'pune_hospitals_corrected.csv')
+DEFAULT_HTML = os.path.join(REPO_ROOT, 'pune_hospitals_map.html')
+
+def generate_hospital_map(csv_path=DEFAULT_CSV, output_html=DEFAULT_HTML):
+    """Plot the Pune hospital dataset on a Folium map.
+
+    Usage (from the repo root): pip install pandas folium && python scripts/plot_hospitals.py
+    """
     # Check if file exists
     if not os.path.exists(csv_path):
         print(f"Error: {csv_path} not found.")

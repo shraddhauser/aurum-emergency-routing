@@ -5,6 +5,7 @@ import { timingSafeEqual } from 'crypto';
 import { runSim01, stopSim01, MOCK_HOSPITALS, MOCK_AMBULANCE } from './simEngine.js';
 import { setupSwagger } from './swaggerDoc.js';
 import { sendError, notFoundHandler, errorHandler } from './errors.js';
+import { logger as defaultLogger } from './logger.js';
 import {
   validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema, ambulanceLocationMessageSchema,
   newPatientSchema, internalBroadcastSchema,
@@ -38,7 +39,7 @@ export function createApp({
   dbConnected = false,
   internalToken = process.env.INTERNAL_API_TOKEN,
   corsOrigins = parseCorsOrigins(),
-  logger = console,
+  logger = defaultLogger,
 } = {}) {
   const app = express();
   app.locals.dbConnected = dbConnected;
@@ -76,7 +77,7 @@ export function createApp({
       }
       res.json(MOCK_HOSPITALS);
     } catch (error) {
-      console.warn('Fallback to mock hospitals:', error.message);
+      logger.warn({ err: error.message }, 'hospital query failed; serving mock hospitals');
       res.json(MOCK_HOSPITALS);
     }
   });
@@ -214,7 +215,7 @@ export function createApp({
   
     // Forward the ML event to all connected dashboard and ambulance clients
     app.locals.io.emit(event, payload);
-    console.log(`📡 Broadcasted internal event [${event}] to connected clients.`);
+    logger.info({ event }, 'relayed internal broadcast');
     res.json({ success: true, relayed: true });
   });
 
@@ -229,7 +230,7 @@ export function createApp({
  * Attaches a Socket.io server to an http.Server and wires the hub's event
  * handlers. Pass the app so REST routes can broadcast through it.
  */
-export function createSocketServer(httpServer, app) {
+export function createSocketServer(httpServer, app, logger = defaultLogger) {
   const io = new Server(httpServer, {
     cors: {
       origin: app?.locals.corsOrigins ?? parseCorsOrigins(),
@@ -241,7 +242,7 @@ export function createSocketServer(httpServer, app) {
   // --- WEBSOCKET EVENTS (Socket.io HUB) ---
 
   io.on('connection', (socket) => {
-    console.log(`⚡ Connected: ${socket.id}`);
+    logger.debug({ socket: socket.id }, 'socket connected');
 
     // Device can push location over websocket directly too. Invalid messages
     // (bad id, non-numeric or out-of-range lat/lng) are dropped, and only the
@@ -249,14 +250,14 @@ export function createSocketServer(httpServer, app) {
     socket.on('ambulance:location', (data) => {
       const parsed = ambulanceLocationMessageSchema.safeParse(data);
       if (!parsed.success) {
-        console.warn(`Dropped invalid ambulance:location from ${socket.id}`);
+        logger.warn({ socket: socket.id }, 'dropped invalid ambulance:location');
         return;
       }
       io.emit('ambulance:location_broadcast', parsed.data);
     });
 
     socket.on('disconnect', () => {
-      console.log(`🔌 Disconnected: ${socket.id}`);
+      logger.debug({ socket: socket.id }, 'socket disconnected');
     });
   });
 

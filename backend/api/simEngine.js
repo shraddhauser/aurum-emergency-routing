@@ -1,3 +1,5 @@
+import { logger } from './logger.js';
+
 // Stage 1: Central Mock State for Simulation 01
 
 // Mock Data for Sim 01
@@ -115,10 +117,10 @@ function animateAmbulance(io, ambId, routeCoords, stepsPerSegment, totalDuration
 }
 
 export const runSim01 = (io) => {
-  console.log("▶️ Initiating Sim_01: Severe Heart Attack (Myocardial Infarction)");
+  logger.info({ sim: "Sim_01" }, "simulation started: severe heart attack");
   
   if (ActiveSimulations.has("Sim_01")) {
-    console.log("Simulation 01 already running!");
+    logger.warn({ sim: "Sim_01" }, "simulation already running");
     return { success: false, message: "Simulation active" };
   }
   
@@ -143,12 +145,12 @@ export const runSim01 = (io) => {
     // Animate ambulance to scene (takes 10s)
     const anim = animateAmbulance(io, "AMB-002", routeToScene, 20, 10000);
     ActiveSimulations.set("Sim_01_Anim1", anim);
-    console.log("📣 Emitted [routing:decision] - Assigned hospital: " + h2.name);
+    logger.info({ sim: "Sim_01", event: "routing:decision", hospital: h2.id }, "assigned hospital");
   }, 2000);
 
   // 2. Patient Loaded & Head to Jehangir (T+15s)
   schedule(() => {
-    console.log("📣 Patient Loaded. Emitting vitals and heading to Jehangir.");
+    logger.info({ sim: "Sim_01", hospital: h2.id }, "patient loaded; en route");
     io.emit('ambulance:status', { id: "AMB-002", status: "EN_ROUTE" });
     
     const routeToH2 = generateRoute(sceneLat, sceneLng, h2.lat, h2.lng);
@@ -186,7 +188,7 @@ export const runSim01 = (io) => {
       patient: MOCK_PATIENT,
       ambulance: { ...MOCK_AMBULANCE, route: routeToH1, lat: midLat, lng: midLng }
     });
-    console.log("📣 Emitted [routing:reroute] - Redirected to " + h1.name);
+    logger.info({ sim: "Sim_01", event: "routing:reroute", hospital: h1.id }, "rerouted");
     
     // Animate to Ruby Hall
     const anim = animateAmbulance(io, "AMB-002", routeToH1, 20, 10000);
@@ -196,7 +198,7 @@ export const runSim01 = (io) => {
   // 4. Arrived (T+36s)
   schedule(() => {
     io.emit('hospital:status_update', { id: "H-01", message: "ARRIVED: Requesting Stretcher and Cardiac Defibrillator." });
-    console.log("📣 Arrived at Ruby Hall");
+    logger.info({ sim: "Sim_01", hospital: h1.id }, "arrived");
     stopSim01();
   }, 36000);
 
@@ -212,6 +214,6 @@ export const stopSim01 = () => {
       if (key.startsWith("Sim_01_Anim")) clearInterval(handle);
     }
     ActiveSimulations.clear();
-    console.log("⏹️ Simulation 01 Halted");
+    logger.info({ sim: "Sim_01" }, "simulation stopped");
 };
 

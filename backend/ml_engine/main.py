@@ -4,6 +4,7 @@ import xgboost as xgb
 import shap
 import pickle
 import os
+import logging
 import requests
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +15,12 @@ from dotenv import load_dotenv
 
 # Local runs read the repo-root .env; variables already set (e.g. by Docker) win
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".env"))
+
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+log = logging.getLogger("aurum.ml")
 
 NODE_SERVER_URL = os.getenv("NODE_SERVER_URL", "http://localhost:3001")
 BROADCAST_URL = f"{NODE_SERVER_URL}/api/internal/broadcast"
@@ -59,7 +66,7 @@ try:
         le_cc = encoders.get('chief_complaint')
         le_moi = encoders.get('mechanism_of_injury')
 except FileNotFoundError:
-    print("Warning: ML Models not found. Run train_apex.py first.")
+    log.warning("APEX models not found in %s; run generate_training_data.py and train_apex.py", MODELS_DIR)
     apex_icu, apex_ventilator, apex_specialist, shap_explainer, le_spec = None, None, None, None, None
     le_cc, le_moi = None, None
 
@@ -329,7 +336,7 @@ async def trigger_roadblock(block: Roadblock):
             "payload": payload
         }, timeout=2)
     except Exception as e:
-        print(f"Warning: Failed to broadcast roadblock: {e}")
+        log.warning("failed to broadcast roadblock:added: %s", e)
         
     return {"status": "success", "message": "Roadblock added and global transit times updated."}
 
@@ -365,9 +372,9 @@ async def nexus_route_single(req: RouteRequest):
                 "event": "routing:decision",
                 "payload": payload
             }, timeout=2)
-            print(f"[AURUM ML Engine] Broadcasted routing decision for Patient {req.patient_id}")
+            log.info("broadcast routing:decision for patient %s", req.patient_id)
         except Exception as bridge_err:
-            print(f"[AURUM ML Engine] Warning: Failed to broadcast routing:decision. Details: {bridge_err}")
+            log.warning("failed to broadcast routing:decision: %s", bridge_err)
 
         return routing_result
     except Exception as e:
@@ -395,9 +402,9 @@ async def nexus_route_mce(req: BatchRouteRequest, global_hospitals: List[Hospita
                 "event": "mce:triggered",
                 "payload": payload
             }, timeout=2)
-            print(f"[AURUM MCE] Broadcasted MCE routing for event {payload['event_id']}")
+            log.info("broadcast mce:triggered for event %s", payload["event_id"])
         except Exception as bridge_err:
-            print(f"[AURUM MCE] Warning: Failed to broadcast MCE decision. Details: {bridge_err}")
+            log.warning("failed to broadcast mce:triggered: %s", bridge_err)
 
         return batch_result
     except Exception as e:

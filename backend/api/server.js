@@ -1,6 +1,7 @@
 import { createServer } from 'http';
 import pkg from 'pg';
 import { createApp, createSocketServer } from './app.js';
+import { logger } from './logger.js';
 const { Pool } = pkg;
 
 // Database connection
@@ -18,20 +19,20 @@ createSocketServer(httpServer, app);
 
 pool.connect((err, client, release) => {
   if (err) {
-    console.warn('⚠️ PostgreSQL unavailable on localhost - Running in graceful fallback mode with mock data.');
+    logger.warn({ err: err.message }, 'PostgreSQL unavailable; serving mock data');
     app.locals.dbConnected = false;
   } else {
-    console.log('✅ Connected to PostgreSQL');
+    logger.info('connected to PostgreSQL');
     app.locals.dbConnected = true;
     release();
   }
 });
 
 pool.on('error', (err) => {
-  console.warn('⚠️ PostgreSQL client error:', err.message);
+  logger.warn({ err: err.message }, 'PostgreSQL client error');
 });
 
 const PORT = process.env.PORT || process.env.API_PORT || 3001;
 httpServer.listen(PORT, () => {
-  console.log(`🚀 Node.js AURUM API Hub running on port ${PORT}`);
+  logger.info({ port: Number(PORT) }, 'AURUM API hub listening');
 });

@@ -12,7 +12,7 @@ from typing import List, Optional
 
 NODE_SERVER_URL = "http://localhost:3001"
 
-from nexus import RouteRequest, BatchRouteRequest, Hospital, route_single_patient, route_mce_batch, add_roadblock, clear_roadblocks
+from nexus import ApexOutput, RouteRequest, BatchRouteRequest, Hospital, route_single_patient, route_mce_batch, add_roadblock, clear_roadblocks
 
 app = FastAPI(title="AURUM ML Engine — APEX & NEXUS")
 

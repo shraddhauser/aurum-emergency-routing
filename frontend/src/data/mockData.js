@@ -8051,7 +8051,7 @@ export const MOCK_PATIENTS = [
     ambulance_id: 'amb-001',
     age: 42,
     sex: 'male',
-    chief_complaint: 'Polytrauma ??? high-speed road traffic accident',
+    chief_complaint: 'Polytrauma: high-speed road traffic accident',
     mechanism_of_injury: 'Blunt-force trauma, ejection from vehicle at ~80 km/h',
     // Vitals
     heart_rate: 118,
@@ -8082,7 +8082,7 @@ export const MOCK_PATIENTS = [
     ambulance_id: 'amb-002',
     age: 67,
     sex: 'female',
-    chief_complaint: 'Acute chest pain, diaphoresis, jaw radiation ??? suspected STEMI',
+    chief_complaint: 'Acute chest pain, diaphoresis, jaw radiation: suspected STEMI',
     mechanism_of_injury: 'Non-traumatic cardiac event',
     heart_rate: 94,
     systolic_bp: 105,

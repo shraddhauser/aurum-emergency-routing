@@ -226,7 +226,7 @@ export default function Landing() {
             { label: 'APEX Engine', value: 'XGBoost v2.1', color: '#8b5cf6' },
             { label: 'NEXUS Router', value: 'ILP Optimizer', color: '#06b6d4' },
             { label: 'Hospitals in Grid', value: '10 Seeded', color: '#10b981' },
-            { label: 'Region', value: 'Mumbai Metro', color: '#f59e0b' },
+            { label: 'Region', value: 'Pune (simulated)', color: '#f59e0b' },
           ].map(({ label, value, color }) => (
             <div key={label} className="flex items-center gap-2">
               <span className="text-[9px] font-bold uppercase tracking-wider" style={{ color: '#4a5a6a' }}>{label}:</span>

@@ -34,11 +34,19 @@ export default function HospitalResources() {
   const addNotification        = useStore(s => s.addNotification);
   const h                      = hospitals.find(x => x.id === activeHospitalId);
   const [saved, setSaved]      = useState(false);
+  const [failed, setFailed]    = useState(false);
 
   if (!h) return null;
 
-  const handleSave = () => {
-    // Would POST to PUT /hospitals/:id/resources
+  // Each counter click already sends PUT /api/hospitals/:id/resources; Save
+  // re-sends the current values and reports whether the API accepted them.
+  const handleSave = async () => {
+    const ok = await updateHospitalResources(activeHospitalId, {});
+    setFailed(!ok);
+    if (!ok) {
+      addNotification({ type: 'critical', title: 'Not saved', message: 'The AURUM API did not accept the update (offline or invalid). Changes are only on this screen.' });
+      return;
+    }
     setSaved(true);
     addNotification({ type: 'success', title: 'Resources Updated', message: 'Hospital capacity synced to AURUM grid.' });
     setTimeout(() => setSaved(false), 3000);
@@ -67,7 +75,7 @@ export default function HospitalResources() {
               border:     `1px solid ${saved ? 'rgba(16,185,129,0.4)' : 'rgba(232,69,69,0.3)'}`,
             }}>
             {saved ? <CheckCircle size={14} /> : <Save size={14} />}
-            {saved ? 'Saved' : 'Sync to AURUM'}
+            {saved ? 'Saved' : failed ? 'Not saved: API offline. Retry' : 'Sync to AURUM'}
           </button>
         </div>
       </div>

@@ -62,7 +62,14 @@ export const useStore = create((set, get) => ({
           }));
           set({ hospitals: enriched });
         } else if (data && data.length > 0) {
-            set({ hospitals: data });
+            // Database rows: Postgres DECIMAL arrives as strings, and specialists
+            // live in a separate table the API does not join yet
+            set({ hospitals: data.map(h => ({
+              ...h,
+              lat: Number(h.lat),
+              lng: Number(h.lng),
+              specialists_on_duty: h.specialists_on_duty ?? [],
+            })) });
           } else {
             console.log('AURUM Backend empty, keeping mock');
           }
@@ -83,23 +90,33 @@ export const useStore = create((set, get) => ({
         h.id === hospitalId ? { ...h, ...updates, last_updated_at: new Date().toISOString() } : h
       ),
     }));
-    // Sync to DB
+    // Sync to DB. Returns true only if the API stored it, so callers can tell
+    // the user. (Equipment toggles such as has_cath_lab stay local: the API
+    // has no field for them.)
     try {
       const activeHosp = get().hospitals.find(h => h.id === hospitalId);
-      if(!activeHosp) return;
+      if(!activeHosp) return false;
+      const availGen = updates.avail_gen_beds ?? activeHosp.avail_gen_beds;
+      const loadPct = Math.round(((activeHosp.total_gen_beds - availGen) / activeHosp.total_gen_beds) * 100);
       const payload = {
         avail_icu_beds: updates.avail_icu_beds ?? activeHosp.avail_icu_beds,
-        avail_gen_beds: updates.avail_gen_beds ?? activeHosp.avail_gen_beds,
+        avail_gen_beds: availGen,
         avail_ventilators: updates.avail_ventilators ?? activeHosp.avail_ventilators,
-        current_load_pct: Math.round(((activeHosp.total_gen_beds - (updates.avail_gen_beds ?? activeHosp.avail_gen_beds)) / activeHosp.total_gen_beds) * 100) || activeHosp.current_load_pct
+        // 0-100: more free beds than the total would otherwise give a negative load
+        current_load_pct: Number.isFinite(loadPct)
+          ? Math.min(100, Math.max(0, loadPct))
+          : (activeHosp.current_load_pct ?? 0),
       };
-      await fetch(`${API_BASE}/hospitals/${hospitalId}/resources`, {
+      const res = await fetch(`${API_BASE}/hospitals/${hospitalId}/resources`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      if (!res.ok) console.error('Resource update rejected by the API:', res.status);
+      return res.ok;
     } catch (e) {
       console.error('Failed to sync resources to backend', e);
+      return false;
     }
   },
 

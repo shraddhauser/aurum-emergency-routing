@@ -11,8 +11,8 @@ hospital that can treat the patient, and every screen updates at once through
 a Socket.io hub. It is a **hackathon prototype** from team Rapid Grid (Google
 Solution Challenge 2026; Ignisia Hackathon finalist), built for Pune with
 **simulated** city data and an APEX model trained on **synthetic** patients,
-so it makes no clinical claims. All 159 automated tests (77 Node, 72 Python,
-10 frontend) pass in CI ([results](#results)).
+so it makes no clinical claims. All 161 automated tests (77 Node, 72 Python,
+12 frontend) pass in CI ([results](#results)).
 
 ## Demo
 
@@ -134,7 +134,7 @@ synthetic and the city is simulated. What is measured:
 |---|---|---|---|
 | Node API tests | 77 passed | `backend/api/tests/` | `cd backend/api && npm test` |
 | ML engine tests | 72 passed | `backend/ml_engine/tests/` | `cd backend/ml_engine && pytest` |
-| Frontend smoke tests | 10 passed | `frontend/src/test/` | `cd frontend && npm test` |
+| Frontend tests | 12 passed | `frontend/src/test/` | `cd frontend && npm test` |
 | Node API statement coverage | 96.7% | [docs/TESTING.md](docs/TESTING.md) | `cd backend/api && npm run test:coverage` |
 | ML engine statement coverage | 92% | [docs/TESTING.md](docs/TESTING.md) | `cd backend/ml_engine && pytest --cov` |
 
@@ -197,7 +197,7 @@ cd backend/ml_engine && pip install -r requirements-dev.txt && pytest
 cd frontend && npm ci && npm test
 ```
 
-Expected: `Tests: 77 passed`, `72 passed`, and `Tests 10 passed`. Every suite
+Expected: `Tests: 77 passed`, `72 passed`, and `Tests 12 passed`. Every suite
 runs offline in seconds: the Node tests use a fake database pool, the Python
 tests train a small APEX model on synthetic data in a temp folder, and the
 frontend test stubs the map. Together they cover the REST routes and their

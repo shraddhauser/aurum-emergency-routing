@@ -7,7 +7,7 @@ committed model files. Each finishes in a few seconds on a laptop CPU.
 |---|---|---|---|
 | Node API + Socket.io hub | Jest, Supertest, socket.io-client | `cd backend/api && npm ci && npm test` | 77 |
 | ML engine (APEX + NEXUS) | pytest, FastAPI `TestClient` | `cd backend/ml_engine && pip install -r requirements-dev.txt && pytest` | 72 |
-| Frontend | Vitest, Testing Library, jsdom | `cd frontend && npm ci && npm test` | 10 |
+| Frontend | Vitest, Testing Library, jsdom | `cd frontend && npm ci && npm test` | 12 |
 
 CI (`.github/workflows/ci.yml`) runs all three, plus a lint job (ruff and
 ESLint), on every push and pull request, on Node 20 and Python 3.11. The same
@@ -57,6 +57,7 @@ checks run locally through pre-commit (`pre-commit run --all-files`).
 
 | File | Covers | Why it matters |
 |---|---|---|
+| `db-rows.test.jsx` | The hospital overview and Resources pages render rows shaped like the database's (string `lat`/`lng`, no `specialists_on_duty`). | Resources crashed on real DB data; this fails without the fix. |
 | `routes.smoke.test.jsx` | Each of the 10 routes renders without crashing and is not redirected to `/`. Checked by making one page throw on purpose: its route test fails. | Catches broken imports and render-time crashes in any app. |
 
 ## Coverage

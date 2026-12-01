@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import axios from 'axios';
+import { ML_BASE_URL } from '../config';
 
 export default function DispatchForm() {
   const [vitals, setVitals] = useState({
@@ -57,7 +58,7 @@ export default function DispatchForm() {
         scene_severity: sceneSeverity // Pass severity to backend for strictly routing to Trauma level 1
       };
       
-      const res = await axios.post("http://localhost:8000/api/dispatch", payload);
+      const res = await axios.post(`${ML_BASE_URL}/api/dispatch`, payload);
       if (res.data.status === "success") {
         setStatus(`Successfully dispatched to ${res.data.routed_to}`);
       } else {

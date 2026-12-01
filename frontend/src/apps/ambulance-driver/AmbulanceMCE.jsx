@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle, MapPin, Loader } from 'lucide-react';
 import { useStore } from '../../hooks/useStore';
 import { SEVERITY_MAP } from '../../data/mockData';
 import SeverityBadge from '../../components/shared/SeverityBadge';
+import { ML_BASE_URL } from '../../config';
 
 export default function AmbulanceMCE() {
   const mceActive      = useStore(s => s.mceActive);
@@ -59,7 +60,7 @@ export default function AmbulanceMCE() {
       };
 
       // Hit FastAPI ML Engine for MCE Integer Linear Programming Routing
-      const res = await fetch('http://localhost:8000/ml/mce-route', {
+      const res = await fetch(`${ML_BASE_URL}/ml/mce-route`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

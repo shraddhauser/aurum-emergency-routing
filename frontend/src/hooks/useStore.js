@@ -8,6 +8,7 @@
  */
 import { create } from 'zustand';
 import { io } from 'socket.io-client';
+import { ML_BASE_URL } from '../config';
 import {
   MOCK_HOSPITALS,
   MOCK_AMBULANCES,
@@ -337,7 +338,7 @@ export const useStore = create((set, get) => ({
     try {
       const patientId = vitals.patient_id || `pat-${Date.now()}`;
       
-      const apexRes = await fetch("http://localhost:8000/ml/predict", {
+      const apexRes = await fetch(`${ML_BASE_URL}/ml/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -353,7 +354,7 @@ export const useStore = create((set, get) => ({
       if (!apexRes.ok) throw new Error('APEX Predict failed');
       const apexData = await apexRes.json();
 
-      const routeRes = await fetch("http://localhost:8000/ml/route", {
+      const routeRes = await fetch(`${ML_BASE_URL}/ml/route`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,13 +1,14 @@
 """NEXUS mass-casualty batch routing (route_mce_batch, PuLP/CBC integer program)."""
 from collections import Counter
 
-from nexus import BatchRouteRequest, route_mce_batch
-from tests.conftest import PUNE, make_hospital, make_request
+from nexus import BatchRouteRequest, MCEPatient, route_mce_batch
+from tests.conftest import PUNE, make_apex, make_hospital
 
 
 def batch(n, **apex):
     patients = [
-        make_request([], patient=(PUNE[0] + i * 0.001, PUNE[1]), patient_id=f"P-{i}", **apex)
+        MCEPatient(patient_id=f"P-{i}", patient_lat=PUNE[0] + i * 0.001, patient_lng=PUNE[1],
+                   apex_output=make_apex(**apex))
         for i in range(n)
     ]
     return BatchRouteRequest(event_id="MCE-TEST", patients=patients)

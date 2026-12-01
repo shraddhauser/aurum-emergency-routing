@@ -111,3 +111,29 @@ class TestAnalyzeScene:
 
     def test_missing_file_gives_422(self, client):
         assert client.post("/api/analyze-scene").status_code == 422
+
+
+class TestMceRoute:
+    def test_ui_payload_without_hospitals_list_is_routed_and_broadcast(self, client, no_network):
+        """The driver app's MCE screen sends patients with no hospitals_list (it gave 422 before)."""
+        hospitals = [make_hospital(h, PUNE[0] + d, PUNE[1], avail_icu_beds=3)
+                     for h, d in (("a", 0.005), ("b", 0.03), ("c", 0.06))]
+        patients = [{
+            "patient_id": f"pat-{i}", "patient_lat": PUNE[0], "patient_lng": PUNE[1],
+            "patient_code": f"P-{i}",  # extra field the UI sends; ignored
+            "apex_output": make_apex(needs_icu=True).model_dump(),
+        } for i in range(3)]
+        body = {"req": {"event_id": "MCE-UI", "patients": patients},
+                "global_hospitals": [h.model_dump() for h in hospitals]}
+
+        res = client.post("/ml/mce-route", json=body)
+
+        assert res.status_code == 200
+        data = res.json()
+        assert data["status"] == "success"
+        assert sorted(a["patient_id"] for a in data["assignments"]) == ["pat-0", "pat-1", "pat-2"]
+        assert no_network.events() == ["mce:triggered"]
+        assert no_network.posts[0]["json"]["payload"]["event_id"] == "MCE-UI"
+
+    def test_missing_global_hospitals_gives_422(self, client):
+        assert client.post("/ml/mce-route", json={"req": {"event_id": "E", "patients": []}}).status_code == 422

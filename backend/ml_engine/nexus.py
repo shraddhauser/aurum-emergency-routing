@@ -42,9 +42,18 @@ class RouteRequest(BaseModel):
     apex_output: ApexOutput
     hospitals_list: List[Hospital]
 
+class MCEPatient(BaseModel):
+    """A patient in a mass-casualty batch. Unlike RouteRequest it carries no
+    hospitals_list: the batch is routed over the request's global_hospitals."""
+    patient_id: str
+    patient_lat: float
+    patient_lng: float
+    age: Optional[int] = None
+    apex_output: ApexOutput
+
 class BatchRouteRequest(BaseModel):
     event_id: str
-    patients: List[RouteRequest]
+    patients: List[MCEPatient]
 
 # --- UTILS ---
 global_roadblocks = []

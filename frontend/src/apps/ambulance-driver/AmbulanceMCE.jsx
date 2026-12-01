@@ -37,8 +37,8 @@ export default function AmbulanceMCE() {
           event_id: `MCE-${Date.now()}`,
           patients: unrouted.map(p => ({
             patient_id: p.id,
-            patient_lat: p.lat || 19.0400,
-            patient_lng: p.lng || 72.8500,
+            patient_lat: p.lat || 18.5204, // no coordinates: central Pune (where the seeded hospitals are)
+            patient_lng: p.lng || 73.8567,
             patient_code: p.session_code || p.id,
             apex_output: {
               needs_icu: p.heart_rate > 120 || p.spo2 < 90,
@@ -67,9 +67,13 @@ export default function AmbulanceMCE() {
       
       const data = await res.json();
       console.log("[MCE ROUTED PAYLOAD]", data);
+      if (!res.ok || data.status !== 'success') {
+        alert(`MCE routing failed: ${data.reason || res.status}`);
+        return;
+      }
       // Wait for webhook to broadcast the UI update naturally, or directly trigger if offline Mode
       if (!useStore.getState().isConnected) {
-         triggerMCE(data.event_id || 'MCE-LOCAL', unrouted.map(p=>p.id), data.allocations);
+         triggerMCE(payload.req.event_id, unrouted.map(p=>p.id), data.assignments);
       }
       
     } catch (e) {

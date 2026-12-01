@@ -6,7 +6,7 @@ committed model files. Each finishes in a few seconds on a laptop CPU.
 | Suite | Framework | Run it | Tests |
 |---|---|---|---|
 | Node API + Socket.io hub | Jest, Supertest, socket.io-client | `cd backend/api && npm ci && npm test` | 36 |
-| ML engine (APEX + NEXUS) | pytest, FastAPI `TestClient` | `cd backend/ml_engine && pip install -r requirements-dev.txt && pytest` | 37 |
+| ML engine (APEX + NEXUS) | pytest, FastAPI `TestClient` | `cd backend/ml_engine && pip install -r requirements-dev.txt && pytest` | 54 |
 | Frontend | Vitest, Testing Library, jsdom | `cd frontend && npm ci && npm test` | 10 |
 
 CI (`.github/workflows/ci.yml`) runs all three on every push and pull request,
@@ -44,6 +44,7 @@ on Node 20 and Python 3.11.
 |---|---|---|
 | `test_nexus.py` | `calculate_transit_time_min`: 1-minute minimum for the same point, symmetric, never faster when farther, +15 min for a roadblock on the route and none for one off the route. `route_single_patient`: picks the closer of two equal hospitals; sends a cardiac patient to the Cath Lab hospital even when another is closer; skips hospitals with no ICU bed or ventilator; fails cleanly when none qualifies; a roadblock on the best route changes the choice and `clear_roadblocks()` restores it. | These are NEXUS's hard constraints: breaking one sends a patient to a hospital that cannot treat them. |
 | `test_mce.py` | `route_mce_batch` (PuLP integer program): more ICU patients than the nearest hospital holds are spread across hospitals with no hospital over its ICU or general-bed capacity; the 40% per-hospital load cap; an impossible batch fails cleanly. | Mass-casualty routing must never overload a hospital. This suite found that PuLP 4.x had broken MCE routing (fixed by pinning `pulp<4`). |
+| `test_encoding.py` | `chief_complaint` and `mechanism_of_injury` get the same integer codes at prediction time as the `LabelEncoder`s fitted in training; case and surrounding spaces are ignored; unseen text gets a fixed `-1`; codes are identical in separate processes with different `PYTHONHASHSEED`s; model folders saved before the encoders were stored still get the training codes. | Before the fix, `main.py` used `abs(hash(text)) % 5`, so the model saw different inputs after every restart. On the old `main.py` 15 of these 17 tests fail. |
 | `test_api.py` | `/ml/predict`: 200 with the full response schema, survivability in [0, 1], severity in 1 to 5; 422 for missing, wrongly typed or empty input; SpO2 50 and low GCS score as more critical than normal vitals; 503 when models are not loaded. `/ml/route` returns the recommendation and broadcasts `routing:decision`. Roadblock add/clear and broadcast; `/api/dispatch` end to end; the mock `/api/analyze-scene`. | Bad input must give 4xx, not 500, and the ML-to-Node broadcast is what updates the dashboards. |
 
 ### `frontend/src/test/`
@@ -65,7 +66,7 @@ not a target.
 Per file: `app.js` 74% (not covered: `GET /` and `/health`,
 `POST /api/patients`, the stub routes `PUT /api/hospitals/:id/specialists`
 and `POST /api/patients/:id/route`, `POST /api/internal/broadcast`, and the
-500 error branches); `simEngine.js` 99%; `main.py` 81%; `nexus.py` 97%.
+500 error branches); `simEngine.js` 99%; `main.py` 82%; `nexus.py` 97%.
 
 ## Known limits (findings, not fixed here)
 
@@ -73,9 +74,5 @@ and `POST /api/patients/:id/route`, `POST /api/internal/broadcast`, and the
   `0.4 + 0.14·GCS/15 + 0.06·SpO2/100`. SpO2 therefore barely moves it, and
   `predicted_severity` ignores SpO2 whenever GCS is 15 and systolic BP > 100.
   The SpO2-50 test passes on a small margin for this reason.
-- `main.py` encodes `chief_complaint` and `mechanism_of_injury` with Python's
-  `hash()`, which changes between processes, while training used
-  `LabelEncoder`. Model inputs (and so predictions) can differ after a
-  restart.
 - The APEX models are trained and tested on synthetic data only; the tests
   check behaviour and shapes, not clinical accuracy.

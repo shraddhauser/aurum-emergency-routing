@@ -1,0 +1,31 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies / build output
+node_modules/
+dist/
+coverage/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Generated ML artefacts (rebuilt by backend/ml_engine scripts)
+backend/ml_engine/models/
+backend/ml_engine/training_data.csv
+
+# Generated map output from scripts/plot_hospitals.py
+pune_hospitals_map.html
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

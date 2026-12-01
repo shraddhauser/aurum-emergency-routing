@@ -16,8 +16,19 @@ so it makes no clinical claims. All 159 automated tests (77 Node, 72 Python,
 
 ## Demo
 
-TODO(Shraddha): add `docs/images/demo.gif` (10 to 20 s of Sim_01) and the
-link to the unlisted demo video here.
+![Sim_01 in the three apps: dispatch, transit, reroute to the Cath Lab hospital, arrival](docs/images/demo.gif)
+
+Sim_01 (severe heart attack) in the hospital, ambulance and patient-monitor
+apps side by side, captured headlessly from the running stack and sped up
+2.5×. At T+25 s the driver is rerouted to the hospital with a Cath Lab. Map
+tiles are off in this capture (no tile key in the recording environment);
+with a Stadia key the markers sit on a street map.
+
+TODO(Shraddha): link the 60–90 s demo video (unlisted YouTube) here.
+
+| Hospital ERC | Ambulance driver | Patient monitor |
+|---|---|---|
+| ![Hospital ERC dashboard](docs/images/screenshot-hospital-erc.png) | ![Ambulance driver app](docs/images/screenshot-ambulance-driver.png) | ![Patient monitor](docs/images/screenshot-patient-monitor.png) |
 
 ## The problem
 
@@ -231,9 +242,8 @@ docs/           ARCHITECTURE, EVENTS, API, DECISIONS, TESTING, ENGINEERING_LOG, 
 - No user authentication or roles: anyone who can reach the apps can use
   them, and the driver "PIN" is a demo. Socket clients are not authenticated
   either; only the service-to-service broadcast route is.
-- Several frontend calls hard-code `localhost:8000`.
-- The hospital Resources page's Save button shows a success message but does
-  not call the API.
+- Hospital equipment toggles (trauma centre, Cath Lab) change only the
+  screen: the API has no field for them yet.
 - `routing:decision` has two payload shapes (ML vs Sim_01).
 - Real road routing (OSRM or similar) instead of straight-line estimates.
 - Use PostGIS for nearest-hospital queries.

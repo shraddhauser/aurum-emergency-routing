@@ -94,7 +94,8 @@ APEX is trained on **synthetic** data; see [ARCHITECTURE.md](ARCHITECTURE.md#the
 
 ## Known mismatches with the frontend
 
-- Several frontend calls hard-code `http://localhost:8000` instead of using
-  `VITE_ML_API_BASE_URL`, so they break on any other host.
-- The hospital Resources page's Save button shows "Resources Updated" but
-  never calls `PUT /api/hospitals/:id/resources`.
+- The hospital Resources page's equipment toggles (`has_trauma_centre`,
+  `has_cath_lab`, …) are not part of `PUT /api/hospitals/:id/resources`, so
+  they change only the screen.
+- `pages/Monitor.jsx` (not routed) still targets `localhost:8000` and a
+  `/ws/dispatch` WebSocket that no longer exists.

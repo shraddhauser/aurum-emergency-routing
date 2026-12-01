@@ -40,13 +40,16 @@ code; the scripts themselves were not carried over to this repository.
 | REV-11 | The driver app's MCE button always got 422: `BatchRouteRequest` reused `RouteRequest`, which requires a per-patient `hospitals_list`, but a batch is routed over `global_hospitals` and the UI sends none. The screen also read `data.allocations` (the API returns `assignments`) and put patients without coordinates in Mumbai, 170 min from the Pune hospitals. | New `MCEPatient` model for batch patients; the screen reads `assignments`, reports failures and falls back to central Pune. Checked in a browser against the full stack, plus a regression test with the UI's exact payload. |
 | REV-12 | Security review: `POST /api/internal/broadcast` let anyone make every screen show any event (e.g. a fake reroute); the hub re-broadcast unvalidated `ambulance:location`; CORS was `*` on both services; error responses included raw driver messages (`invalid input syntax for type uuid: …`). | Shared `X-Internal-Token` with an event allow-list; socket validation; `CORS_ORIGINS`; a central `{ error, code }` handler. Each has tests; the injection attempt was also run against the real database. |
 | REV-13 | Lint: ESLint reported 33 errors, 2 of them false positives (components used only as JSX), the rest dead code; Ruff found unused imports, a bare `except`, and 500 responses returning internal exception text. | `react/jsx-uses-vars`, dead code removed, `ruff.toml`; both now run in CI and pre-commit. |
+| REV-14 | The hospital Resources page crashed ('Cannot read properties of undefined (reading map)') whenever the real database was connected: DB rows have no `specialists_on_duty` and DECIMAL `lat`/`lng` arrive as strings. It had only ever been seen with mock data. Its Save button also reported success without checking the API's answer, and more free beds than the total produced a negative load that the API rejects. | `fetchHospitals` normalises DB rows; updates return whether the API accepted them and the button shows Saved or Not saved; load clamped to 0–100. Checked in a browser with the API up and down. |
+| REV-15 | On a fresh volume the Postgres healthcheck (socket) reported ready about 2 s before TCP connections were accepted (measured), so the API could connect too early and stay on mock data. | `pg_isready -h 127.0.0.1`. |
+| REV-16 | APEX prediction, MCE routing and the dispatch form called `http://localhost:8000` directly, ignoring `VITE_ML_API_BASE_URL`. | `src/config.js`; a build with a custom URL contains no `localhost:8000`. |
+| REV-17 | Mock patient text showed `Polytrauma ??? …` (an encoding-mangled dash) and the landing page said "Region: Mumbai Metro" for Pune data. | Text fixed. |
 
 ## Open
 
 | ID | Problem |
 |---|---|
-| OPEN-3 | Several frontend calls hard-code `http://localhost:8000`, ignoring `VITE_ML_API_BASE_URL`. |
-| OPEN-5 | The hospital Resources page's Save button shows a success toast but never calls the API. |
+| OPEN-8 | Hospital equipment toggles (trauma centre, Cath Lab) are not sent to the API (it has no field for them). |
 | OPEN-6 | No user authentication or roles; socket clients are not authenticated. |
 | OPEN-7 | `routing:decision` has two payload shapes (ML vs Sim_01); `ambulance:status` and `message` have no listener. |
 

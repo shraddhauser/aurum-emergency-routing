@@ -23,6 +23,7 @@ hackathon snapshot (April 2026). Details of each bug are in
   exception text.
 
 ### Added
+- Demo GIF and screenshots captured from the running stack.
 - Request validation for every write route (zod in Node, pydantic models in
   FastAPI).
 - Central error handling with `{ error, code }` responses.
@@ -53,6 +54,10 @@ hackathon snapshot (April 2026). Details of each bug are in
 - Sim_01's reroute never reached the driver screen (deleted socket listener).
 - The driver app's MCE button always got 422.
 - The frontend ESLint config crashed on load.
+- The hospital Resources page crashed with real database data, and its Save
+  reported success without checking the API.
+- The Postgres healthcheck could pass before TCP connections were accepted.
+- Frontend calls to the ML engine ignored `VITE_ML_API_BASE_URL`.
 
 ### Removed
 - Committed `node_modules`, `__pycache__`, one-off `fix_*` patch scripts,

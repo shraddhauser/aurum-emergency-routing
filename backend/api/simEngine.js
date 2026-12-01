@@ -28,6 +28,12 @@ export const MOCK_PATIENT = {
 
 // Simulation engine state tracker
 const ActiveSimulations = new Map();
+// Pending scripted steps, so stopSim01() can cancel the ones not yet fired
+const PendingTimeouts = [];
+
+function schedule(fn, delayMs) {
+  PendingTimeouts.push(setTimeout(fn, delayMs));
+}
 
 
 // Fake City Route Generator - Creates a zig-zag L-shaped pathway imitating city blocks
@@ -124,7 +130,7 @@ export const runSim01 = (io) => {
   const h2 = MOCK_HOSPITALS.find(h => h.id === "H-02"); // Jehangir (close, no cath lab)
   const h1 = MOCK_HOSPITALS.find(h => h.id === "H-01"); // Ruby Hall (far, has cath lab)
 
-  setTimeout(() => {
+  schedule(() => {
     const routeToScene = generateRoute(MOCK_AMBULANCE.lat, MOCK_AMBULANCE.lng, sceneLat, sceneLng);
     
     io.emit('routing:decision', {
@@ -141,7 +147,7 @@ export const runSim01 = (io) => {
   }, 2000);
 
   // 2. Patient Loaded & Head to Jehangir (T+15s)
-  setTimeout(() => {
+  schedule(() => {
     console.log("📣 Patient Loaded. Emitting vitals and heading to Jehangir.");
     io.emit('ambulance:status', { id: "AMB-002", status: "EN_ROUTE" });
     
@@ -163,7 +169,7 @@ export const runSim01 = (io) => {
   }, 15000);
 
   // 3. Dynamic Rerouting - The Twist (T+25s)
-  setTimeout(() => {
+  schedule(() => {
     // Stop the previous animation
     if(ActiveSimulations.has("Sim_01_Anim2")) clearInterval(ActiveSimulations.get("Sim_01_Anim2"));
     
@@ -188,7 +194,7 @@ export const runSim01 = (io) => {
   }, 25000);
 
   // 4. Arrived (T+36s)
-  setTimeout(() => {
+  schedule(() => {
     io.emit('hospital:status_update', { id: "H-01", message: "ARRIVED: Requesting Stretcher and Cardiac Defibrillator." });
     console.log("📣 Arrived at Ruby Hall");
     stopSim01();
@@ -198,7 +204,13 @@ export const runSim01 = (io) => {
 };
 
 export const stopSim01 = () => {
-    if (ActiveSimulations.has("Sim_01_Interval")) clearInterval(ActiveSimulations.get("Sim_01_Interval"));
+    // Cancel scripted steps that have not fired yet
+    PendingTimeouts.forEach(clearTimeout);
+    PendingTimeouts.length = 0;
+    // Stop any ambulance animation still running
+    for (const [key, handle] of ActiveSimulations) {
+      if (key.startsWith("Sim_01_Anim")) clearInterval(handle);
+    }
     ActiveSimulations.clear();
     console.log("⏹️ Simulation 01 Halted");
 };

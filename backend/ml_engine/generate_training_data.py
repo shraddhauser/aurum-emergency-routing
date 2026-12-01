@@ -3,7 +3,11 @@ import numpy as np
 import random
 import os
 
-def generate_training_data(num_samples=10000):
+def generate_training_data(num_samples=10000, output_path=None):
+    """Generate SYNTHETIC patient records (rule-based labels) and save them as CSV.
+
+    output_path defaults to training_data.csv next to this file. Returns the DataFrame.
+    """
     np.random.seed(42)
     random.seed(42)
     
@@ -111,9 +115,10 @@ def generate_training_data(num_samples=10000):
     df = pd.DataFrame(data)
     
     # Save dataset
-    file_path = os.path.join(os.path.dirname(__file__), 'training_data.csv')
+    file_path = output_path or os.path.join(os.path.dirname(__file__), 'training_data.csv')
     df.to_csv(file_path, index=False)
-    print(f"✅ Generated 10,000 rows of synthetic patient training data at: {file_path}")
+    print(f"✅ Generated {len(df):,} rows of synthetic patient training data at: {file_path}")
+    return df
 
 if __name__ == '__main__':
     generate_training_data()

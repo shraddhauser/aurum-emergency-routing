@@ -25,7 +25,8 @@ app.add_middleware(
 )
 
 DIR_PATH = os.path.dirname(__file__)
-MODELS_DIR = os.path.join(DIR_PATH, 'models')
+# Override with APEX_MODELS_DIR (the tests point it at a temp folder)
+MODELS_DIR = os.getenv('APEX_MODELS_DIR', os.path.join(DIR_PATH, 'models'))
 
 # Load APEX models and Encoders on startup
 try:

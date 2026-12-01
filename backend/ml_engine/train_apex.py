@@ -19,9 +19,13 @@ def engineer_features(df):
     
     return df
 
-def train_apex():
+def train_apex(csv_path=None, models_dir=None):
+    """Train the APEX models on the synthetic CSV and pickle them.
+
+    Defaults: training_data.csv and models/ next to this file.
+    """
     dir_path = os.path.dirname(__file__)
-    csv_path = os.path.join(dir_path, 'training_data.csv')
+    csv_path = csv_path or os.path.join(dir_path, 'training_data.csv')
     
     print(f"Loading data from {csv_path}...")
     df = pd.read_csv(csv_path)
@@ -68,7 +72,7 @@ def train_apex():
     explainer = shap.TreeExplainer(model_icu)
     
     # Save all models & metadata
-    models_dir = os.path.join(dir_path, 'models')
+    models_dir = models_dir or os.path.join(dir_path, 'models')
     os.makedirs(models_dir, exist_ok=True)
     
     print("Saving models to disk...")
@@ -85,7 +89,7 @@ def train_apex():
             'specialist': le_spec
         }, f)
         
-    print("✅ Training complete. Models saved in /backend/ml_engine/models/")
+    print(f"✅ Training complete. Models saved in {models_dir}")
 
 if __name__ == '__main__':
     train_apex()

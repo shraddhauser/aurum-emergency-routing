@@ -26,6 +26,11 @@ export const locationSchema = z.object({
   lng: z.number().min(-180).max(180),
 });
 
+// Socket message from an ambulance device: re-broadcast only if it parses
+export const ambulanceLocationMessageSchema = locationSchema.extend({
+  ambulance_id: z.string().min(1).max(64),
+});
+
 /**
  * Express middleware: validates req.body against a zod schema.
  * On failure responds 400 with the offending fields; on success replaces

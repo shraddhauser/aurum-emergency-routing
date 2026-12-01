@@ -4,7 +4,7 @@ import cors from 'cors';
 import { timingSafeEqual } from 'crypto';
 import { runSim01, stopSim01, MOCK_HOSPITALS, MOCK_AMBULANCE } from './simEngine.js';
 import { setupSwagger } from './swaggerDoc.js';
-import { validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema } from './validation.js';
+import { validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema, ambulanceLocationMessageSchema } from './validation.js';
 
 /**
  * Builds the Express app. The pg pool is injected so tests can pass a fake.
@@ -218,9 +218,16 @@ export function createSocketServer(httpServer, app) {
   io.on('connection', (socket) => {
     console.log(`⚡ Connected: ${socket.id}`);
 
-    // Device can push location over websocket directly too
+    // Device can push location over websocket directly too. Invalid messages
+    // (bad id, non-numeric or out-of-range lat/lng) are dropped, and only the
+    // known fields are re-broadcast.
     socket.on('ambulance:location', (data) => {
-      io.emit('ambulance:location_broadcast', data);
+      const parsed = ambulanceLocationMessageSchema.safeParse(data);
+      if (!parsed.success) {
+        console.warn(`Dropped invalid ambulance:location from ${socket.id}`);
+        return;
+      }
+      io.emit('ambulance:location_broadcast', parsed.data);
     });
 
     socket.on('disconnect', () => {

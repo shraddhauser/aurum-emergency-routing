@@ -92,3 +92,13 @@ describe('PUT /api/hospitals/:id/resources', () => {
     expect(io.emit).not.toHaveBeenCalled();
   });
 });
+
+describe('health', () => {
+  test('GET /health reports ok and whether the database is connected', async () => {
+    const { app } = buildApp({ dbConnected: false });
+    const res = await request(app).get('/health');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'ok', db_connected: false });
+    expect(typeof res.body.uptime).toBe('number');
+  });
+});

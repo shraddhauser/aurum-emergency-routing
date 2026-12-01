@@ -172,3 +172,16 @@ class TestRequestModels:
             if route.path in no_body_ok:
                 continue
             assert route.body_field is not None, route.path
+
+
+class TestHealth:
+    def test_health_is_ok_when_models_are_loaded(self, client):
+        res = client.get("/health")
+        assert res.status_code == 200
+        assert res.json() == {"status": "ok", "models_loaded": True}
+
+    def test_health_is_503_without_models(self, client, main_module, monkeypatch):
+        monkeypatch.setattr(main_module, "apex_icu", None)
+        res = client.get("/health")
+        assert res.status_code == 503
+        assert res.json() == {"status": "degraded", "models_loaded": False}

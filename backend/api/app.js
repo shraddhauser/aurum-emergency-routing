@@ -63,7 +63,7 @@ export function createApp({
   });
 
   app.get('/health', (req, res) => {
-    res.json({ status: 'ok', uptime: process.uptime() });
+    res.json({ status: 'ok', uptime: process.uptime(), db_connected: app.locals.dbConnected });
   });
 
   // --- REST ENDPOINTS (STAGE 2) ---

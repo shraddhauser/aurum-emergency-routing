@@ -7,6 +7,7 @@ import os
 import logging
 import requests
 from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional
@@ -131,6 +132,18 @@ def preprocess_input(data: PatientVitals) -> pd.DataFrame:
         'shock_index': shock_index
     }])
     return df
+
+def models_loaded() -> bool:
+    return None not in (apex_icu, apex_ventilator, apex_specialist, shap_explainer, le_spec)
+
+
+@app.get("/health")
+def health():
+    """200 when the APEX models are loaded and predictions can be served; 503 otherwise."""
+    loaded = models_loaded()
+    body = {"status": "ok" if loaded else "degraded", "models_loaded": loaded}
+    return JSONResponse(body, status_code=200 if loaded else 503)
+
 
 @app.post("/ml/predict")
 async def apex_predict(vitals: PatientVitals):

@@ -59,8 +59,8 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      # FastAPI's built-in OpenAPI document; a dedicated /health route comes in a later phase
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json')"]
+      # 503 until the APEX models are loaded
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       timeout: 5s
       retries: 10

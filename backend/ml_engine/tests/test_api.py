@@ -144,3 +144,31 @@ def test_broadcasts_carry_the_internal_token(client, no_network, monkeypatch):
     res = client.post("/api/roadblock", json={"lat": PUNE[0], "lng": PUNE[1]})
     assert res.status_code == 200
     assert no_network.posts[0]["headers"] == {"X-Internal-Token": "secret-for-test"}
+
+
+class TestRequestModels:
+    @pytest.mark.parametrize("body", [
+        {"vitals": {"spo2": 140}, "lat": PUNE[0], "lng": PUNE[1]},
+        {"vitals": {"gcs": 1}, "lat": PUNE[0], "lng": PUNE[1]},
+        {"vitals": {"heart_rate": "fast"}, "lat": PUNE[0], "lng": PUNE[1]},
+        {"vitals": {}, "lat": 200, "lng": PUNE[1]},
+        {"vitals": {}, "lng": PUNE[1]},
+        {"vitals": "not-an-object", "lat": PUNE[0], "lng": PUNE[1]},
+    ])
+    def test_dispatch_rejects_invalid_bodies_with_422(self, client, body):
+        assert client.post("/api/dispatch", json=body).status_code == 422
+
+    @pytest.mark.parametrize("radius", [0, -1, 500])
+    def test_roadblock_radius_must_be_positive_and_bounded(self, client, radius):
+        body = {"lat": PUNE[0], "lng": PUNE[1], "radius_km": radius}
+        assert client.post("/api/roadblock", json=body).status_code == 422
+
+    def test_every_json_endpoint_declares_a_pydantic_body(self, main_module):
+        """No endpoint reads raw request JSON: each POST takes a model, a file, or nothing."""
+        from fastapi.routing import APIRoute
+        posts = [r for r in main_module.app.routes if isinstance(r, APIRoute) and "POST" in r.methods]
+        no_body_ok = {"/api/clear-roadblocks"}
+        for route in posts:
+            if route.path in no_body_ok:
+                continue
+            assert route.body_field is not None, route.path

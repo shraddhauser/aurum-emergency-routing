@@ -4,7 +4,10 @@ import cors from 'cors';
 import { timingSafeEqual } from 'crypto';
 import { runSim01, stopSim01, MOCK_HOSPITALS, MOCK_AMBULANCE } from './simEngine.js';
 import { setupSwagger } from './swaggerDoc.js';
-import { validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema, ambulanceLocationMessageSchema } from './validation.js';
+import {
+  validateBody, hospitalResourcesSchema, vitalsSchema, locationSchema, ambulanceLocationMessageSchema,
+  newPatientSchema, internalBroadcastSchema,
+} from './validation.js';
 
 /**
  * Builds the Express app. The pg pool is injected so tests can pass a fake.
@@ -119,7 +122,7 @@ export function createApp({
   });
 
   // 2.2 Patient & Vitals Endpoints
-  app.post('/api/patients', async (req, res) => {
+  app.post('/api/patients', validateBody(newPatientSchema), async (req, res) => {
     const { ambulance_id, age, sex, chief_complaint, mechanism_of_injury } = req.body;
     const sessionCode = 'P-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.floor(Math.random()*1000);
     try {
@@ -198,10 +201,11 @@ export function createApp({
     if (!given || !tokensMatch(given, internalToken)) {
       return res.status(401).json({ error: 'Missing or invalid X-Internal-Token' });
     }
-    const { event, payload } = req.body;
-    if (!event || !payload) {
-      return res.status(400).json({ error: "Missing event or payload" });
+    const parsed = internalBroadcastSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Body must be { event: string, payload: object }' });
     }
+    const { event, payload } = parsed.data;
     if (!INTERNAL_BROADCAST_EVENTS.includes(event)) {
       return res.status(400).json({ error: `Event not allowed: ${event}` });
     }

@@ -7,7 +7,7 @@ import os
 import requests
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 
 from dotenv import load_dotenv
@@ -175,10 +175,18 @@ async def apex_predict(vitals: PatientVitals):
         "shap_values": shap_dict
     }
 
+class DispatchVitals(BaseModel):
+    """Vitals for /api/dispatch; anything omitted falls back to a default below."""
+    heart_rate: Optional[int] = Field(None, ge=0, le=300)
+    systolic_bp: Optional[int] = Field(None, ge=0, le=300)
+    spo2: Optional[float] = Field(None, ge=0, le=100)
+    respiratory_rate: Optional[int] = Field(None, ge=0, le=100)
+    gcs: Optional[int] = Field(None, ge=3, le=15)
+
 class DispatchRequest(BaseModel):
-    vitals: dict
-    lat: float
-    lng: float
+    vitals: DispatchVitals
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
     scene_severity: Optional[str] = None
 
 @app.post("/api/dispatch")
@@ -189,15 +197,16 @@ async def handle_dispatch(req: DispatchRequest):
     """
     try:
         # Pre-populate vitals struct
+        given = req.vitals.model_dump(exclude_none=True)
         vitals_obj = PatientVitals(
             patient_id=f"PAT-{np.random.randint(1000, 9999)}",
-            heart_rate=req.vitals.get("heart_rate", 90),
-            systolic_bp=req.vitals.get("systolic_bp", 120),
+            heart_rate=given.get("heart_rate", 90),
+            systolic_bp=given.get("systolic_bp", 120),
             diastolic_bp=80,
-            spo2=req.vitals.get("spo2", 98.0),
-            respiratory_rate=req.vitals.get("respiratory_rate", 16),
+            spo2=given.get("spo2", 98.0),
+            respiratory_rate=given.get("respiratory_rate", 16),
             temperature=37.0,
-            gcs_score=req.vitals.get("gcs", 15),
+            gcs_score=given.get("gcs", 15),
             age=45, sex="Male", chief_complaint="trauma", mechanism_of_injury="fall"
         )
         
@@ -305,9 +314,9 @@ async def analyze_scene(image: UploadFile = File(...)):
     }
 
 class Roadblock(BaseModel):
-    lat: float
-    lng: float
-    radius_km: float = 2.0
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    radius_km: float = Field(2.0, gt=0, le=50)
 
 @app.post("/api/roadblock")
 async def trigger_roadblock(block: Roadblock):

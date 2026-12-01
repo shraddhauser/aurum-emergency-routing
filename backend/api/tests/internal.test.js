@@ -49,6 +49,15 @@ describe('POST /api/internal/broadcast', () => {
     expect(io.emit).not.toHaveBeenCalled();
   });
 
+  test.each([['a string payload', 'hi'], ['an array payload', [1, 2]], ['a numeric event', 42]])(
+    'a malformed body (%s) gives 400', async (_label, value) => {
+      const { app, io } = build();
+      const body = typeof value === 'number' ? { event: value, payload: {} } : { event: 'message', payload: value };
+      const res = await send(app, body, TOKEN);
+      expect(res.status).toBe(400);
+      expect(io.emit).not.toHaveBeenCalled();
+    });
+
   test('missing payload gives 400', async () => {
     const { app } = build();
     const res = await send(app, { event: 'routing:decision' }, TOKEN);

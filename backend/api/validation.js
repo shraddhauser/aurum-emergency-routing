@@ -26,6 +26,19 @@ export const locationSchema = z.object({
   lng: z.number().min(-180).max(180),
 });
 
+export const newPatientSchema = z.object({
+  ambulance_id: z.string().uuid().nullable().optional(),
+  age: z.number().int().min(0).max(120).optional(),
+  sex: z.enum(['male', 'female', 'unknown']).optional(),
+  chief_complaint: z.string().trim().min(1).max(500),
+  mechanism_of_injury: z.string().trim().max(500).optional(),
+});
+
+export const internalBroadcastSchema = z.object({
+  event: z.string().min(1).max(64),
+  payload: z.record(z.unknown()),
+});
+
 // Socket message from an ambulance device: re-broadcast only if it parses
 export const ambulanceLocationMessageSchema = locationSchema.extend({
   ambulance_id: z.string().min(1).max(64),

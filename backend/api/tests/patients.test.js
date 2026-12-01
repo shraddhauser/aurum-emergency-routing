@@ -69,3 +69,28 @@ describe('POST /api/patients/:id/vitals', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('POST /api/patients', () => {
+  const echoPatient = (sql, p) => [{ id: 'uuid-1', session_code: p[0], ambulance_id: p[1], age: p[2], sex: p[3], chief_complaint: p[4] }];
+
+  test('creates a patient with a generated session code', async () => {
+    const { app, pool } = buildApp({ respond: echoPatient });
+    const res = await request(app).post('/api/patients').send({ age: 58, sex: 'male', chief_complaint: 'chest pain' });
+    expect(res.status).toBe(201);
+    expect(res.body.session_code).toMatch(/^P-\d{8}-\d+$/);
+    expect(pool.query.mock.calls[0][0]).toMatch(/VALUES \(\$1, \$2, \$3, \$4, \$5, \$6\)/);
+  });
+
+  test.each([
+    ['no chief_complaint', { age: 40 }],
+    ['a blank chief_complaint', { chief_complaint: '   ' }],
+    ['age as a string', { chief_complaint: 'fall', age: 'forty' }],
+    ['an unknown sex value', { chief_complaint: 'fall', sex: 'M' }],
+    ['a non-UUID ambulance_id', { chief_complaint: 'fall', ambulance_id: "1; DROP TABLE patients" }],
+  ])('%s gives 400 and never reaches the database', async (_label, body) => {
+    const { app, pool } = buildApp({ respond: echoPatient });
+    const res = await request(app).post('/api/patients').send(body);
+    expect(res.status).toBe(400);
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+});

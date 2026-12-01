@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+websockets
+xgboost
+scikit-learn
+pandas
+numpy
+shap
+psycopg2-binary
+sqlalchemy
+pydantic
+python-dotenv
+pulp
+requests

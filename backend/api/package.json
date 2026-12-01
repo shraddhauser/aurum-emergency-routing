@@ -37,6 +37,8 @@
     ],
     "collectCoverageFrom": [
       "app.js",
+      "errors.js",
+      "logger.js",
       "simEngine.js",
       "validation.js"
     ]

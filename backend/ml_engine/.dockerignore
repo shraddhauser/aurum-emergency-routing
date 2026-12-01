@@ -1,0 +1,6 @@
+__pycache__
+*.pyc
+models
+training_data.csv
+tests
+.pytest_cache

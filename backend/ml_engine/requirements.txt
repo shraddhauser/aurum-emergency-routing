@@ -9,7 +9,7 @@ xgboost==3.2.0
 scikit-learn==1.9.1
 pandas==3.1.2
 numpy==2.4.6
-shap==0.51.0
+shap==0.54.1
 pulp==3.3.2                # 4.x removed LpVariable.dicts, used by route_mce_batch
 # Not imported by the ML engine yet (kept from the original requirements):
 websockets==17.4

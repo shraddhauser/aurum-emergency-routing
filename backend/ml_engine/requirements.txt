@@ -5,7 +5,7 @@ pydantic==2.14.4
 python-multipart==0.0.34   # needed by /api/analyze-scene (file upload)
 python-dotenv==1.2.4
 requests==2.34.2
-xgboost==3.2.0
+xgboost==3.4.1
 scikit-learn==1.9.1
 pandas==3.1.2
 numpy==2.4.6

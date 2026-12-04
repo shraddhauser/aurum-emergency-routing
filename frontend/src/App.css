@@ -1,0 +1,47 @@
+/* Global Component Overrides for AURUM Light Theme */
+/* Ensures strict adherence to the requested readable typography and clean borders */
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--color-border-light);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: var(--color-bg-secondary);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-border-light);
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+.hospital-popup .leaflet-popup-content-wrapper {
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--color-border-light);
+  padding: 0;
+}
+
+.hospital-popup .leaflet-popup-tip {
+  background-color: var(--color-bg-primary);
+  border-top: 1px solid var(--color-border-light);
+  border-left: 1px solid var(--color-border-light);
+}
+
+.hospital-popup .leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: inherit;
+}

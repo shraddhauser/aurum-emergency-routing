@@ -1,0 +1,46 @@
+{
+  "name": "aurum-api",
+  "version": "1.0.0",
+  "description": "Node.js REST API and WebSocket Hub for AURUM",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=../../.env server.js",
+    "dev": "nodemon --env-file=../../.env server.js | pino-pretty",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.22.1",
+    "pg": "^8.20.0",
+    "pino": "^9.14.0",
+    "socket.io": "^4.8.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.0",
+    "pino-pretty": "^13.2.0",
+    "socket.io-client": "^4.8.4",
+    "supertest": "^7.3.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {},
+    "setupFiles": [
+      "<rootDir>/tests/setup.js"
+    ],
+    "testMatch": [
+      "<rootDir>/tests/**/*.test.js"
+    ],
+    "collectCoverageFrom": [
+      "app.js",
+      "errors.js",
+      "logger.js",
+      "simEngine.js",
+      "validation.js"
+    ]
+  }
+}
